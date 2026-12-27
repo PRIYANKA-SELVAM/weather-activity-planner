@@ -1,0 +1,109 @@
+import json
+import tempfile
+import unittest
+from datetime import date, datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from planner import (
+    FIELDS, gemini_plan, make_plan, outdoor_options, parse_forecast, publish, render_plan,
+    validate_model,
+)
+
+
+DAY = date(2026, 8, 1)
+CITY = {"city": "Bellevue <WA>"}
+
+
+def stamp(hour):
+    return f"{DAY}T{hour:02}:00"
+
+
+def sample():
+    payload = {
+        "daily": {"time": [str(DAY)], "sunrise": [stamp(7)], "sunset": [stamp(17)]},
+        "hourly": {"time": [stamp(hour) for hour in (6, 8, 9, 10, 11, 12, 14, 16, 17)]},
+    }
+    for field, values in zip(FIELDS.values(), (
+        [60] * 9, [60, 55, 60, 60, 60, 60, 62, None, 60],
+        [0, 5, 20, 0, 75, 0, 20, 0, 0], [0, 0, 1, 95, 61, 0, 2, 0, 0],
+        [0, 12, 24, 3, 6, 35, 6, 0, 0], [0, 0, 1, 3, 3, 4, 4, 0, 0],
+    )):
+        payload["hourly"][field] = values
+    return payload
+
+
+class PlannerTest(unittest.TestCase):
+    def setUp(self):
+        self.forecast = parse_forecast(sample(), DAY)
+
+    def options(self, now=7):
+        return outdoor_options(self.forecast, ["walk", "run", "bike", "workout"],
+                               datetime.fromisoformat(stamp(now)))
+
+    def test_forecast_skips_missing_hours_but_rejects_misaligned_columns(self):
+        self.assertNotIn(16, [hour["start"].hour for hour in self.forecast["hours"]])
+        payload = sample()
+        payload["hourly"]["uv_index"].pop()
+        with self.assertRaisesRegex(ValueError, "different lengths"):
+            parse_forecast(payload, DAY)
+
+    def test_fallback_ranks_activities_and_excludes_unsuitable_hours(self):
+        options, past = self.options()
+        self.assertEqual(set(options["walk"]), {"08:00", "09:00", "14:00"})
+        self.assertEqual(set(options["bike"]), {"08:00", "14:00"})
+        plan = make_plan(options, past)
+        self.assertEqual(plan["picks"]["run"], "08:00")
+        self.assertEqual(plan["picks"]["walk"], "14:00")
+        page = render_plan(CITY, DAY, self.forecast, options, plan, past)
+        self.assertIn("Pack an umbrella", page)
+        self.assertIn("Use sunscreen", page)
+        self.assertIn("Bellevue &lt;WA&gt;", page)
+
+    def test_remaining_daylight_and_after_dark_recap(self):
+        options, past = self.options(15)
+        self.assertFalse(past)
+        self.assertEqual(set(make_plan(options, past)["picks"].values()), {None})
+        options, past = self.options(18)
+        self.assertTrue(past)
+        self.assertIn("not future slots", make_plan(options, past)["summary"])
+
+    def test_partial_gemini_response_preserves_valid_picks_and_shortens_text(self):
+        options, past = self.options()
+        fallback = make_plan(options, past)
+        with self.assertLogs(level="WARNING"):
+            result = validate_model({"picks": {"walk": " 09:00 ", "bike": "10:00"},
+                                     "summary": "<script>" * 30, "outfit": "  "},
+                                    options, fallback, past)
+        self.assertEqual(result["picks"]["walk"], "09:00")
+        self.assertEqual(result["picks"]["bike"], fallback["picks"]["bike"])
+        self.assertEqual(len(result["summary"]), 160)
+        self.assertTrue(result["outfit"].strip())
+        page = render_plan(CITY, DAY, self.forecast, options, result, past)
+        self.assertNotIn("<script>", page)
+        with self.assertRaisesRegex(ValueError, "no usable"):
+            validate_model({"picks": {"walk": []}}, options, fallback, past)
+
+    def test_gemini_uses_header_and_ignores_thought_parts(self):
+        options, past = self.options()
+        response = {"candidates": [{"content": {"parts": [
+            {"thought": True, "text": "not JSON"},
+            {"text": json.dumps({"summary": "Aim for a dry window."})},
+        ]}}]}
+        with patch("planner.get_json", return_value=response) as request:
+            result = gemini_plan("test-key", CITY, options, make_plan(options, past), past)
+        url, _, headers = request.call_args.args
+        self.assertNotIn("test-key", url)
+        self.assertEqual(headers["x-goog-api-key"], "test-key")
+        self.assertEqual(result["summary"], "Aim for a dry window.")
+
+    def test_publishing_older_day_keeps_latest_homepage_and_rebuilds_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            older = date(2026, 7, 31)
+            publish(output, CITY, DAY, "latest")
+            publish(output, CITY, older, "older")
+            self.assertEqual((output / "index.html").read_text(), "latest")
+            archive = (output / "archive.html").read_text()
+            self.assertLess(archive.index(f"{DAY}.html"), archive.index(f"{older}.html"))
+            self.assertTrue((output / "styles.css").is_file())

@@ -1,0 +1,7 @@
+{
+  "city": "Bellevue, WA",
+  "latitude": 47.6101,
+  "longitude": -122.2015,
+  "timezone": "America/Los_Angeles",
+  "activities": ["walk", "run", "bike", "workout"]
+}

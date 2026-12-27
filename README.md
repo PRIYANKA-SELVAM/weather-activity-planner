@@ -1,2 +1,30 @@
-# weather-activity-planner
-An AI agent that turns Bellevue's daily forecast into an activity plan: best times to walk, run, bike or work out, what to wear and what to bring
+# Outside Today
+
+[Open the Bellevue outdoor brief](https://priyanka-selvam.github.io/weather-activity-planner/) for a walk, run, bike ride, or outdoor workout. The page suggests when to go, what to wear, and whether to pack rain gear or sunscreen. **Past plans** links to the daily archive.
+
+## How the agent works
+
+1. **Fetch:** [Open-Meteo](https://open-meteo.com/) supplies today's hourly forecast and daylight times. No weather API key is needed.
+2. **Decide:** Python filters out hours that have started, fall outside daylight, or look unsuitable for the activity. Google Gemini (`gemini-3.1-flash-lite`) picks among the remaining forecast windows and writes a short tip. If Gemini isn't configured or doesn't answer, Python picks from the same forecast and labels the result **Rule-based forecast plan**. If daylight has already ended, the page labels any windows as a recap.
+3. **Publish:** GitHub Actions saves a dated page to `site/`, refreshes the homepage and archive, and deploys to GitHub Pages. It is scheduled for **7:00 a.m. Pacific** every day, though GitHub can delay the run. If the forecast cannot be fetched, the run fails without replacing the last published plan.
+
+## Turn on Gemini
+
+In this repository, go to **Settings → Secrets and variables → Actions → New repository secret**. Name it `GEMINI_API_KEY` and paste your [Gemini API key](https://aistudio.google.com/apikey). You can reuse a Gemini key from another project, but the secret has to be added to this repo separately. Never put it in `config.json` or a commit.
+
+To publish without waiting for tomorrow, go to **Actions → Daily outdoor plan → Run workflow**, select `main`, and start the run. In a fork, enable Actions and set **Settings → Pages → Source** to **GitHub Actions** first.
+
+## Customize it
+
+Edit [`config.json`](config.json): update the city name, coordinates, and IANA timezone together. To remove or reorder activities, edit the list of `walk`, `run`, `bike`, and `workout` keys. To add a new activity, give it a label, icon, preferred feels-like temperature, and gust limit in `ACTIVITIES` in [`planner.py`](planner.py), then add its key to the list. To make the schedule follow a new city's local time, also update `timezone` in [the workflow](.github/workflows/daily-planner.yml).
+
+Run locally with Python 3.9+ and IANA timezone data (included on most macOS/Linux systems, or install `tzdata` on Windows):
+
+```sh
+python3 -m unittest
+python3 planner.py --dry-run
+```
+
+The dry run fetches the live forecast, prints the rule-based plan, and writes nothing. To preview the actual site, run `python3 planner.py --output /tmp/outside-today` and open `/tmp/outside-today/index.html`.
+
+If macOS Python reports a certificate verification error, run your Python installer’s **Install Certificates.command** or use the system trust bundle with `SSL_CERT_FILE=/etc/ssl/cert.pem python3 planner.py --dry-run`.

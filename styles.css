@@ -1,0 +1,91 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6ef;
+  --card: #fffef9;
+  --text: #173a31;
+  --muted: #456258;
+  --line: #d5e2d6;
+  --chip: #e0efe3;
+  --hero: #17483e;
+  --hero-end: #256a57;
+  --hero-text: #f8fff3;
+  --accent: #e9f494;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+a { color: inherit; }
+a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.wrap { width: min(100% - 2rem, 54rem); margin-inline: auto; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.2rem; }
+.brand, .nav { font-weight: 750; text-decoration: none; }
+.brand { font-size: 1.1rem; }
+.brand span { color: var(--muted); margin-inline-end: .2rem; }
+.nav { font-size: .85rem; background: var(--chip); padding: .45rem .8rem; border-radius: 2rem; }
+.skip { position: absolute; top: .3rem; left: .3rem; transform: translateY(-150%); background: var(--card); padding: .5rem; }
+.skip:focus { transform: none; z-index: 1; }
+.hero {
+  background:
+    radial-gradient(ellipse at 96% 0%, #d9ee7740, transparent 55%),
+    repeating-radial-gradient(circle at 97% 8%, transparent 0 29px, #d6edb417 30px 31px),
+    linear-gradient(125deg, var(--hero), var(--hero-end));
+  color: var(--hero-text);
+  border-radius: 1.5rem;
+  padding: clamp(1.45rem, 5vw, 3.4rem);
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2.75rem, 8vw, 5.5rem); line-height: 1; letter-spacing: -.065em; margin-block: .6rem; }
+h2 { font-size: clamp(1.6rem, 4vw, 2.25rem); line-height: 1.05; letter-spacing: -.035em; }
+h3 { font-size: 1rem; }
+.eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .13em; color: var(--muted); margin-bottom: .4rem; }
+.hero .eyebrow { color: var(--accent); }
+.date { font-weight: 700; color: var(--accent); }
+.summary { max-width: 36rem; margin-top: .7rem; }
+.metrics { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.35rem; }
+.metrics > div {
+  display: grid; gap: .15rem; background: #092e28a8; border: 1px solid #f8fff340; border-radius: .8rem;
+  padding: .5rem .75rem;
+}
+.metrics span { font-size: .66rem; font-weight: 750; letter-spacing: .07em; }
+.metrics strong { font-size: .95rem; }
+.section { margin-top: 1.75rem; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
+.badge { background: var(--chip); padding: .3rem .65rem; font-size: .76rem; font-weight: 700; border-radius: 2rem; }
+.timeline, .archive { list-style: none; padding: 0; margin: .7rem 0 0; display: grid; gap: .45rem; }
+.activity, .tip, .archive a { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; }
+.activity { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: .7rem; padding: .55rem .8rem; }
+.icon {
+  background: var(--chip); border-radius: .65rem; width: 2.15rem; height: 2.15rem;
+  display: inline-grid; place-items: center; flex: none;
+}
+.activity p, .tip p, footer { color: var(--muted); font-size: .85rem; }
+.slot { font-size: .85rem; }
+.gear { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-top: .7rem; }
+.tip { padding: .85rem; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .55rem; }
+.tip p { grid-column: 2; }
+.archive a { display: flex; justify-content: space-between; text-decoration: none; font-weight: 700; padding: .75rem 1rem; }
+.archive a:hover, .nav:hover { text-decoration: underline; }
+footer { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-block: .75rem 1.25rem; }
+@media (max-width: 35rem) {
+  .activity { grid-template-columns: auto 1fr; }
+  .activity .icon { grid-row: span 2; }
+  .slot { grid-column: 2; }
+  .gear { grid-template-columns: 1fr; }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101e1a;
+    --card: #1a2c26;
+    --text: #edf6e7;
+    --muted: #b4cebe;
+    --line: #334c41;
+    --chip: #2b4437;
+    --hero: #163e35;
+    --hero-end: #225947;
+  }
+}
