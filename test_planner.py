@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from planner import (
     FIELDS, make_plan, outdoor_options, parse_forecast, publish, render_plan,
-    request_picks, validate_model,
+    request_picks, safety_advice, validate_model,
 )
 
 
@@ -22,7 +22,8 @@ def stamp(hour):
 def sample():
     payload = {
         "daily": {"time": [str(DAY)], "sunrise": [stamp(7)], "sunset": [stamp(17)]},
-        "hourly": {"time": [stamp(hour) for hour in (6, 8, 9, 10, 11, 12, 14, 16, 17)]},
+        "hourly": {"time": [stamp(hour) for hour in (6, 8, 9, 11, 12, 13, 14, 16, 17)],
+                   "visibility": [10000] * 9, "precipitation": [0] * 9},
     }
     for field, values in zip(FIELDS.values(), (
         [60] * 9, [60, 55, 60, 60, 60, 60, 62, None, 60],
@@ -53,7 +54,7 @@ class PlannerTest(unittest.TestCase):
     def test_fallback_ranks_activities_and_excludes_unsuitable_hours(self):
         options, past = self.options()
         self.assertEqual(set(options["walk"]), {"08:00", "09:00", "14:00"})
-        self.assertEqual(set(options["bike"]), {"08:00", "14:00"})
+        self.assertEqual(set(options["bike"]), {"14:00"})
         plan = make_plan(options, past)
         self.assertEqual(plan["picks"]["run"], "08:00")
         self.assertEqual(plan["picks"]["walk"], "14:00")
@@ -96,6 +97,26 @@ class PlannerTest(unittest.TestCase):
                 self.forecast = parse_forecast(sample(), DAY)
                 for hour in self.forecast["hours"]:
                     hour["aqi"] = 35
+
+    def test_near_freezing_wet_hour_and_next_hour_low_visibility_block(self):
+        hours = self.forecast["hours"]
+        eight = next(hour for hour in hours if hour["start"].hour == 8)
+        nine = next(hour for hour in hours if hour["start"].hour == 9)
+        eight.update(temperature=35, feels=34, precipitation_mm=0.1)
+        self.assertNotIn("08:00", self.options()[0]["walk"])
+        eight.update(temperature=55, feels=55, precipitation_mm=0)
+        nine["visibility"] = 1500
+        self.assertNotIn("08:00", self.options()[0]["walk"])
+        self.assertTrue(any("poor visibility" in note for note in safety_advice(self.forecast, [])))
+
+    def test_sunset_buffer_and_selected_cold_or_wet_precautions(self):
+        self.forecast["sunset"] = datetime.fromisoformat(f"{DAY}T15:20")
+        self.assertNotIn("14:00", self.options()[0]["walk"])
+        cold = next(hour for hour in self.forecast["hours"] if hour["start"].hour == 9)
+        cold.update(feels=40, rain=30)
+        notes = " ".join(safety_advice(self.forecast, [cold]))
+        for cue in ("gloves", "short session", "Daylight ends at 3:20 PM", "reflective", "slick surfaces"):
+            self.assertIn(cue, notes)
 
     def test_gemini_uses_header_and_ignores_thought_parts(self):
         options, past = self.options()

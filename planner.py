@@ -30,10 +30,14 @@ FIELDS = {
     "gust": "wind_gusts_10m",
     "uv": "uv_index",
 }
+CONTEXT_FIELDS = {"visibility": "visibility", "precipitation_mm": "precipitation"}
 RAIN_GEAR, SUN_PROTECTION, MAX_AQI = 20, 3, 150
 RAINY_CODES = (51, 53, 55, 61, 63, 80)
 ELIGIBLE_CODES = (0, 1, 2, 3, *RAINY_CODES)
 ALERTS = "https://www.weather.gov/alerts"
+DAYLIGHT_MARGIN = timedelta(minutes=30)
+LOW_VISIBILITY_METRES = 1609
+ICE_CODES = (56, 57, 66, 67, 71, 73, 75, 77, 85, 86)
 
 
 def get_json(url, data=None, headers=None):
@@ -51,7 +55,7 @@ def fetch_forecast(config, day):
     query = urlencode({
         **location,
         "temperature_unit": "fahrenheit", "wind_speed_unit": "mph",
-        "hourly": ",".join(FIELDS.values()), "daily": "sunrise,sunset",
+        "hourly": ",".join((*FIELDS.values(), *CONTEXT_FIELDS.values())), "daily": "sunrise,sunset",
     })
     forecast = parse_forecast(get_json(f"https://api.open-meteo.com/v1/forecast?{query}"), day)
     try:
@@ -74,7 +78,8 @@ def parse_forecast(payload, day):
     daily, hourly = payload["daily"], payload["hourly"]
     index = daily["time"].index(str(day))
     sunrise, sunset = (datetime.fromisoformat(daily[key][index]) for key in ("sunrise", "sunset"))
-    columns = [hourly[key] for key in FIELDS.values()]
+    fields = {**FIELDS, **CONTEXT_FIELDS}
+    columns = [hourly[key] for key in fields.values()]
     if any(len(values) != len(hourly["time"]) for values in columns):
         raise ValueError("Forecast hourly columns have different lengths")
     hours = []
@@ -84,7 +89,7 @@ def parse_forecast(payload, day):
             type(value) in (int, float) and math.isfinite(value) for value in values
         ):
             continue
-        hours.append(dict(zip(FIELDS, values), start=start))
+        hours.append(dict(zip(fields, values), start=start))
     if not hours:
         raise ValueError("Forecast has no complete hours for the requested day")
     return {"sunrise": sunrise, "sunset": sunset, "hours": hours}
@@ -92,6 +97,10 @@ def parse_forecast(payload, day):
 
 def end_time(hour):
     return hour["start"] + timedelta(hours=1)
+
+
+def potential_wet_surface(hour):
+    return hour["code"] in (*RAINY_CODES, 65, 81, 82) or hour.get("precipitation_mm", 0) > 0
 
 
 def hazards(hour, gust_limit=22):
@@ -103,7 +112,8 @@ def hazards(hour, gust_limit=22):
         causes.append("unhealthy air quality")
     if hour["feels"] >= 90 or hour["temperature"] >= 90:
         causes.append("heat")
-    if min(hour["feels"], hour["temperature"]) <= 32 or hour["code"] in (56, 57, 66, 67, 71, 73, 75, 77, 85, 86):
+    if (min(hour["feels"], hour["temperature"]) <= 32 or hour["code"] in ICE_CODES
+            or hour["temperature"] <= 36 and potential_wet_surface(hour)):
         causes.append("freezing conditions or possible ice")
     if hour["rain"] >= 70 or hour["code"] in (65, 81, 82):
         causes.append("heavy rain or high precipitation chance")
@@ -111,14 +121,19 @@ def hazards(hour, gust_limit=22):
         causes.append("strong gusts")
     if hour["code"] in (95, 96, 99):
         causes.append("thunderstorms")
+    if hour.get("visibility", math.inf) < LOW_VISIBILITY_METRES or hour["code"] in (45, 48):
+        causes.append("low visibility")
     return causes
 
 
+def inside_daylight_buffer(hour, forecast):
+    return (hour["start"] >= forecast["sunrise"] + DAYLIGHT_MARGIN
+            and end_time(hour) <= forecast["sunset"] - DAYLIGHT_MARGIN)
+
+
 def outdoor_options(forecast, activities, now):
-    daylight = [
-        hour for hour in forecast["hours"]
-        if forecast["sunrise"] <= hour["start"] and end_time(hour) <= forecast["sunset"]
-    ]
+    daylight = [hour for hour in forecast["hours"] if inside_daylight_buffer(hour, forecast)]
+    by_time = {hour["start"]: hour for hour in forecast["hours"]}
     remaining = [hour for hour in daylight if hour["start"] >= now]
     past = now >= forecast["sunset"]
     options = {}
@@ -127,6 +142,7 @@ def outdoor_options(forecast, activities, now):
         suitable = [
             hour for hour in (daylight if past else remaining)
             if hour["code"] in ELIGIBLE_CODES and not hazards(hour, gust_limit)
+            and not hazards(by_time.get(end_time(hour), hour), gust_limit)
         ]
         ranked = sorted(suitable, key=lambda hour: (
             hour["rain"] * .45 + abs(hour["feels"] - ideal) + hour["gust"] * .7,
@@ -138,6 +154,10 @@ def outdoor_options(forecast, activities, now):
 
 def weather_note(hour):
     return f"Feels like {hour['feels']:.0f}°F · {hour['rain']:.0f}% rain chance · gusts {hour['gust']:.0f} mph"
+
+
+def activity_window(hour):
+    return {"start": clock(hour["start"]), "end": clock(end_time(hour)), "forecast": weather_note(hour)}
 
 
 def outfit_for(feels):
@@ -159,7 +179,7 @@ def make_plan(options, past, picks=None, source="Rule-based forecast plan"):
     elif not chosen:
         summary = "No suitable full daylight hour remains in this forecast. An indoor session is the better option."
     else:
-        summary = "Start with the forecast windows below, then check conditions again before heading out."
+        summary = "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen."
     return {
         "summary": summary,
         "picks": picks,
@@ -196,14 +216,18 @@ def validate_model(result, options, fallback, past):
 
 def request_picks(key, config, options):
     choices = {
-        activity: {slot: {field: hour[field] for field in (*FIELDS, "aqi")} for slot, hour in hours.items()}
+        activity: {slot: {field: hour[field] for field in (*FIELDS, *CONTEXT_FIELDS, "aqi") if field in hour}
+                   for slot, hour in hours.items()}
         for activity, hours in options.items()
     }
     prompt = (
         f"Plan outdoor activities in {config['city']}. Select only an offered HH:MM key per "
-        "activity, or omit the activity if it has no choices. Favor low rain and gusts, "
-        "and a comfortable feels-like temperature for the activity. Weigh air quality, "
-        "especially for running or biking. Units: °F, mph, percent rain, US AQI. "
+        "activity, or omit the activity if it has no choices. The shortlist is set by "
+        "non-negotiable weather and daylight rules. Prefer lower exposure to cold, rain, "
+        "gusts and pollution, especially for running or biking; use an earlier slot when "
+        "conditions are otherwise comparable. Do not shift, extend, or invent an hour. "
+        "Do not give prose, gear, warnings or safety assurances; code supplies those. "
+        "Units: °F, mph, percent rain, US AQI, visibility in metres, precipitation in mm. "
         "Return only a picks object with activity keys and five-character HH:MM values. "
         f"Options: {json.dumps(choices)}. Response: {{\"picks\": {{\"activity\": \"HH:MM\"}}}}."
     )
@@ -276,6 +300,29 @@ def risk_notice(forecast):
     return f"Forecast flags today: {', '.join(flags)}." if flags else ""
 
 
+def safety_advice(forecast, chosen):
+    """Derive actionable precautions from selected hours and the forecast, never model text."""
+    notes = []
+    daylight = [hour for hour in forecast["hours"]
+                if forecast["sunrise"] <= hour["start"] < forecast["sunset"]]
+    flags = {cause for hour in daylight for cause in hazards(hour)}
+    if "freezing conditions or possible ice" in flags:
+        notes.append("Skip icy paths and move indoors if ice is possible on your route. Use traction footwear on untreated surfaces only for necessary walking.")
+    if "low visibility" in flags:
+        notes.append("Skip outdoor exercise in fog or poor visibility. Lights and reflective gear help on necessary trips but do not make a workout safe.")
+    if (forecast["sunset"] - forecast["sunrise"] < timedelta(hours=10)
+            or any(forecast["sunset"] - end_time(hour) <= timedelta(hours=1) for hour in chosen)):
+        notes.append(f"Daylight ends at {clock(forecast['sunset'])}. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip.")
+    if any(hour["feels"] <= 45 for hour in chosen):
+        notes.append("Cold or wind chill: add an insulating layer, a windproof shell and gloves. Start with a short session near shelter, or go indoors if you can't stay warm.")
+    if chosen and any("heavy rain or high precipitation chance" in hazards(hour) or potential_wet_surface(hour)
+                      or hour["rain"] >= RAIN_GEAR for hour in daylight):
+        notes.append("Paths may stay wet after rain, even in a drier window. Avoid puddles and slick surfaces; skip the ride or move indoors if traction or visibility is poor.")
+    if "strong gusts" in flags:
+        notes.append("Avoid exposed routes in strong gusts; switch indoors if winds pick up.")
+    return notes
+
+
 def render_plan(config, day, forecast, options, plan, past, eval_link=False):
     days_hours = forecast["hours"]
     low, high = (select(hour["temperature"] for hour in days_hours) for select in (min, max))
@@ -288,8 +335,9 @@ def render_plan(config, day, forecast, options, plan, past, eval_link=False):
             note = "No suitable daylight hour in this plan."
         else:
             hour = options[activity][key]
-            time = f"{clock(hour['start'])} – {clock(end_time(hour))}"
-            note = weather_note(hour)
+            window = activity_window(hour)
+            time = f"{window['start']} – {window['end']}"
+            note = window["forecast"]
         cards.append(f"""<li class="activity"><span class="icon" aria-hidden="true">{icon}</span>
           <div><h3>{label}</h3><p>{escape(note)}</p></div>
           <strong class="slot">{escape(time)}</strong></li>""")
@@ -305,6 +353,10 @@ def render_plan(config, day, forecast, options, plan, past, eval_link=False):
         bring.append("Selected hours have low rain chances and UV below 3.")
     risk = risk_notice(forecast)
     risk_html = f'<p class="notice">{escape(risk)}</p>' if risk else ""
+    advice = safety_advice(forecast, chosen)
+    precautions = ("<section class='section'><p class='eyebrow'>03 / SAFETY</p><h2>Weather precautions</h2>"
+                   "<ul class='notice precautions'>" + "".join(f"<li>{escape(note)}</li>" for note in advice)
+                   + "</ul></section>") if advice else ""
     provenance = "AI-assisted plan" if plan["source"].startswith("Gemini") else "Rule-based plan"
     body = f"""
     <section class="hero">
@@ -332,7 +384,8 @@ def render_plan(config, day, forecast, options, plan, past, eval_link=False):
         <div class="tip"><span class="icon" aria-hidden="true">🧥</span><h3>What to wear</h3><p>{escape(plan['outfit'])}</p></div>
         <div class="tip"><span class="icon" aria-hidden="true">🎒</span><h3>What to bring</h3><p>{escape(' '.join(bring))}</p></div>
       </div>
-    </section>"""
+    </section>
+    {precautions}"""
     return layout(day_label(day), config["city"], body, eval_link=eval_link)
 
 

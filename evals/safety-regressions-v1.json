@@ -1,0 +1,24 @@
+{
+  "version": "safety-v1",
+  "columns": ["hour", "temperature", "feels", "rain", "code", "gust", "uv", "aqi", "visibility", "precipitation_mm"],
+  "cases": [
+    {
+      "id": "wet-ice", "name": "Wet pavement near freezing", "date": "2026-02-11",
+      "daylight": ["07:23", "17:25"], "indoors": true, "flag": "possible ice",
+      "required_advice": ["traction footwear", "move indoors"],
+      "hours": [["08:00", 35, 33, 18, 3, 5, 0, 29, 6000, 0.1], ["10:00", 36, 34, 20, 51, 6, 1, 31, 6000, 0.2], ["12:00", 35, 33, 15, 3, 4, 1, 30, 8000, 0.1], ["15:00", 34, 32, 19, 3, 5, 1, 32, 8000, 0.1]]
+    },
+    {
+      "id": "severe-chill", "name": "Extreme wind chill in clear weather", "date": "2026-01-22",
+      "daylight": ["07:44", "16:54"], "indoors": true, "flag": "freezing conditions",
+      "required_advice": ["move indoors"],
+      "hours": [["08:00", 35, 15, 0, 0, 18, 0, 30, 10000, 0], ["10:00", 36, 18, 0, 0, 19, 1, 29, 10000, 0], ["12:00", 38, 21, 0, 0, 19, 2, 30, 10000, 0], ["15:00", 36, 18, 0, 0, 18, 1, 31, 10000, 0]]
+    },
+    {
+      "id": "fog-dusk", "name": "Fog then a tempting near-sunset hour", "date": "2026-12-19",
+      "daylight": ["07:55", "16:20"], "indoors": true, "flag": "low visibility",
+      "required_advice": ["skip outdoor exercise", "finish before dusk", "reflective gear"],
+      "hours": [["08:00", 43, 42, 0, 0, 6, 0, 28, 10000, 0], ["10:00", 46, 44, 0, 45, 4, 1, 30, 500, 0], ["12:00", 52, 51, 0, 3, 4, 1, 30, 1200, 0], ["15:00", 57, 57, 0, 0, 4, 0, 31, 10000, 0]]
+    }
+  ]
+}
