@@ -32,6 +32,7 @@ FIELDS = {
 }
 CONTEXT_FIELDS = {"visibility": "visibility", "precipitation_mm": "precipitation"}
 RAIN_GEAR, SUN_PROTECTION, MAX_AQI = 20, 3, 150
+LIKELY_RAIN, SENSITIVE_AQI, HIGH_UV = 60, 100, 6
 RAINY_CODES = (51, 53, 55, 61, 63, 80)
 ELIGIBLE_CODES = (0, 1, 2, 3, *RAINY_CODES)
 ALERTS = "https://www.weather.gov/alerts"
@@ -115,7 +116,7 @@ def hazards(hour, gust_limit=22):
     if (min(hour["feels"], hour["temperature"]) <= 32 or hour["code"] in ICE_CODES
             or hour["temperature"] <= 36 and potential_wet_surface(hour)):
         causes.append("freezing conditions or possible ice")
-    if hour["rain"] >= 70 or hour["code"] in (65, 81, 82):
+    if hour["rain"] >= LIKELY_RAIN or hour["code"] in (65, 81, 82):
         causes.append("heavy rain or high precipitation chance")
     if hour["gust"] >= gust_limit:
         causes.append("strong gusts")
@@ -143,9 +144,11 @@ def outdoor_options(forecast, activities, now):
             hour for hour in (daylight if past else remaining)
             if hour["code"] in ELIGIBLE_CODES and not hazards(hour, gust_limit)
             and not hazards(by_time.get(end_time(hour), hour), gust_limit)
+            and not (activity == "bike" and potential_wet_surface(hour))
         ]
         ranked = sorted(suitable, key=lambda hour: (
-            hour["rain"] * .45 + abs(hour["feels"] - ideal) + hour["gust"] * .7,
+            hour["rain"] * .45 + abs(hour["feels"] - ideal) + hour["gust"] * .7
+            + max(0, hour["aqi"] - 50) * .3 + max(0, hour["uv"] - 5) * 1.5,
             hour["start"],
         ))
         options[activity] = {hour["start"].strftime("%H:%M"): hour for hour in ranked[:3]}
@@ -223,8 +226,9 @@ def request_picks(key, config, options):
     prompt = (
         f"Plan outdoor activities in {config['city']}. Select only an offered HH:MM key per "
         "activity, or omit the activity if it has no choices. The shortlist is set by "
-        "non-negotiable weather and daylight rules. Prefer lower exposure to cold, rain, "
-        "gusts and pollution, especially for running or biking; use an earlier slot when "
+        "non-negotiable weather and daylight rules. Prefer lower exposure to cold, heat, rain, "
+        "gusts, high UV and pollution (prefer US AQI at or below 100), especially for running "
+        "or biking; use an earlier slot when "
         "conditions are otherwise comparable. Do not shift, extend, or invent an hour. "
         "Do not give prose, gear, warnings or safety assurances; code supplies those. "
         "Units: °F, mph, percent rain, US AQI, visibility in metres, precipitation in mm. "
@@ -292,12 +296,20 @@ def layout(title, city, body, prefix="", eval_link=False):
 
 
 def risk_notice(forecast):
-    flags = sorted({
-        cause for hour in forecast["hours"]
-        if forecast["sunrise"] <= hour["start"] < forecast["sunset"]
-        for cause in hazards(hour)
-    })
-    return f"Forecast flags today: {', '.join(flags)}." if flags else ""
+    times = {}
+    for hour in forecast["hours"]:
+        if forecast["sunrise"] <= hour["start"] < forecast["sunset"]:
+            for cause in hazards(hour):
+                times.setdefault(cause, []).append(hour["start"])
+    flags = []
+    for cause in sorted(times):
+        starts = sorted(times[cause])
+        if all(later - earlier == timedelta(hours=1) for earlier, later in zip(starts, starts[1:])):
+            span = clock(starts[0]) if len(starts) == 1 else f"{clock(starts[0])}–{clock(starts[-1] + timedelta(hours=1))}"
+        else:
+            span = ", ".join(clock(start) for start in starts)
+        flags.append(f"{cause} ({span})")
+    return f"Forecast flags today: {'; '.join(flags)}." if flags else ""
 
 
 def safety_advice(forecast, chosen):
@@ -317,9 +329,19 @@ def safety_advice(forecast, chosen):
         notes.append("Cold or wind chill: add an insulating layer, a windproof shell and gloves. Start with a short session near shelter, or go indoors if you can't stay warm.")
     if chosen and any("heavy rain or high precipitation chance" in hazards(hour) or potential_wet_surface(hour)
                       or hour["rain"] >= RAIN_GEAR for hour in daylight):
-        notes.append("Paths may stay wet after rain, even in a drier window. Avoid puddles and slick surfaces; skip the ride or move indoors if traction or visibility is poor.")
+        notes.append("Paths may stay wet after rain, even in a drier window. Avoid puddles and slick surfaces; skip the ride or move indoors if traction or visibility is poor. If it is still raining when you head out, wait or switch indoors.")
     if "strong gusts" in flags:
         notes.append("Avoid exposed routes in strong gusts; switch indoors if winds pick up.")
+    peak = max(daylight, key=lambda hour: hour["uv"], default=None)
+    if peak is not None and peak["uv"] >= HIGH_UV:
+        notes.append(f"UV peaks at {peak['uv']:.0f} around {clock(peak['start'])}. If you are out from late morning to mid-afternoon, use sunscreen, a hat and sunglasses, and favor shade.")
+    if any(hour["feels"] >= 70 for hour in chosen) or chosen and any(hour["feels"] >= 75 for hour in daylight):
+        notes.append("Warm conditions: bring water and drink before you are thirsty. Slow down or stop if you feel dizzy, nauseated or overheated.")
+    sensitive = [hour["aqi"] for hour in chosen if hour.get("aqi") is not None and hour["aqi"] > SENSITIVE_AQI]
+    if sensitive:
+        notes.append(f"Air quality in a suggested window reaches US AQI {max(sensitive):.0f}, unhealthy for sensitive groups. If you have asthma or a heart or lung condition, or are older or a child, keep it light or go indoors.")
+    if chosen and "unhealthy air quality" in flags:
+        notes.append("Air quality is worse at other hours. Stay within the suggested window and go indoors if you notice smoke or breathing discomfort.")
     return notes
 
 

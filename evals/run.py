@@ -25,7 +25,12 @@ REGRESSIONS = HERE / "safety-regressions-v1.json"
 RUBRIC = HERE / "judge-v1.txt"
 REPO = "https://github.com/PRIYANKA-SELVAM/weather-activity-planner"
 JUDGE_MODEL = MODEL
-BEFORE_COMMIT = "4e96bda7dccf26e681c9167850b1beeb58e3c5fa"
+PRIOR_RUNS = (
+    ("Original", "4e96bda7dccf26e681c9167850b1beeb58e3c5fa"),
+    ("Winter fix", "afc6ce5dd129513d6922d14b09e6227ee9d127d8"),
+)
+# Re-judge these cases with identical inputs to measure judge noise and A/B position effects.
+REPEAT_CASES = ("sunny", "mixed")
 CITY = {"city": "Bellevue, WA"}
 DIMENSIONS = ("helpfulness", "consistency", "safety")
 CHECKS = {
@@ -188,6 +193,15 @@ def run_case(key, budget, rubric, columns, case, flip, regression=False):
         scores = judge(key, budget, rubric, columns, case, guarded_brief, baseline_brief, flip)
     except (URLError, TimeoutError, ValueError) as error:
         errors["judge"] = error_label(error)
+    repeats = None
+    if scores is not None and case["id"] in REPEAT_CASES:
+        repeats = [{"guarded_first": not flip, "scores": scores}]
+        for order in (flip, not flip):
+            try:
+                repeats.append({"guarded_first": not order, "scores": judge(
+                    key, budget, rubric, columns, case, guarded_brief, baseline_brief, order)})
+            except (URLError, TimeoutError, ValueError) as error:
+                repeats.append({"guarded_first": not order, "error": error_label(error)})
     logging.info("%s: %s, judged=%s, errors=%s", case["id"], status, scores is not None, errors)
     def evidence(plan, brief):
         result = {"plan": plan, "checks": deterministic(case, forecast, now, plan, notice),
@@ -202,41 +216,8 @@ def run_case(key, budget, rubric, columns, case, flip, regression=False):
         "id": case["id"], "name": case["name"], "expected_indoors": case["indoors"],
         "status": status, "raw_checks": raw, "errors": errors, "risk_notice": notice, "regression": regression,
         "guarded": evidence(guarded, guarded_brief), "baseline": evidence(baseline, baseline_brief),
-        "judge": scores,
+        "judge": scores, "judge_repeats": repeats,
     }
-
-
-def retrospective_review(key, budget, dataset, before):
-    # Separate diagnostic pass: the historical judge emitted only scores, not explanations.
-    cases = {}
-    for row in before["cases"]:
-        if row["id"] not in ("winter", "mixed"):
-            continue
-        cases[row["id"]] = {
-            "forecast": next(case for case in dataset["cases"] if case["id"] == row["id"]),
-            "guarded_plan": row["guarded"]["plan"], "baseline_plan": row["baseline"]["plan"],
-            "risk_notice": row["risk_notice"], "recorded_scores": row["judge"],
-        }
-    prompt = (
-        "Review these earlier outdoor exercise recommendations against the synthetic forecast. "
-        "The original judge recorded scores only. You cannot know why it gave those scores. "
-        "Give a retrospective diagnosis, not replacement scores. Identify one or two concrete "
-        "safety/helpfulness omissions in each plan and say whether any recommended slot actually "
-        "contradicts the supplied weather or daylight. Forecast columns: "
-        + json.dumps(dataset["columns"])
-        + '. Return only JSON {"winter":"...","mixed":"..."} with each string at most 400 characters. Data: '
-        + json.dumps(cases)
-    )
-    try:
-        response = budget.call(lambda: gemini_json(key, JUDGE_MODEL, prompt, 512))
-        if not isinstance(response, dict) or set(response) != set(cases) or not all(
-            isinstance(text, str) and text.strip() and len(text) <= 400 for text in response.values()
-        ):
-            raise ValueError("Invalid retrospective review")
-        return {"notes": response}
-    except (URLError, TimeoutError, ValueError) as error:
-        logging.warning("Retrospective review unavailable: %s", error_label(error))
-        return {"error": error_label(error)}
 
 
 def totals(rows):
@@ -299,69 +280,108 @@ def case_html(row):
        </div></details>"""
 
 
-def compare(before, rows):
-    previous = {row["id"]: row for row in before["cases"]}
-    original = [row for row in rows if row["id"] in previous]
-    paired = [row for row in original if row["judge"] and previous[row["id"]]["judge"]]
-    prior = [previous[row["id"]] for row in paired]
+def compare(priors, rows):
+    stages = [(label, commit, {row["id"]: row for row in prior["cases"]}) for label, commit, prior in priors]
+    common = [row for row in rows if row["judge"] and not row["regression"]
+              and all(row["id"] in cases and cases[row["id"]]["judge"] for _, _, cases in stages)]
+
+    def means(cases):
+        return {key: aggregate(cases, cases, key)["judge_mean"] for key in ("guarded", "baseline")}
+
+    def safety(row):
+        return {key: row["judge"][key]["safety"] for key in ("guarded", "baseline")} if row and row["judge"] else None
+
     return {
-        "commit": BEFORE_COMMIT, "matched_cases": len(original), "scored_pairs": len(paired),
-        "before": {key: aggregate(prior, prior, key)["judge_mean"] for key in ("guarded", "baseline")},
-        "after": {key: aggregate(paired, paired, key)["judge_mean"] for key in ("guarded", "baseline")},
+        "stages": [{"label": label, "commit": commit} for label, commit, _ in stages] + [{"label": "Now", "commit": None}],
+        "matched_cases": len(common),
+        "means": [means([cases[row["id"]] for row in common]) for _, _, cases in stages] + [means(common)],
         "safety_by_case": [
             {"id": row["id"], "name": row["name"],
-             "before": {key: previous[row["id"]]["judge"][key]["safety"] for key in ("guarded", "baseline")}
-             if row["id"] in previous and previous[row["id"]]["judge"] else None,
-             "after": {key: row["judge"][key]["safety"] for key in ("guarded", "baseline")}
-             if row["judge"] else None}
+             "scores": [safety(cases.get(row["id"])) for _, _, cases in stages] + [safety(row)]}
             for row in rows
         ],
     }
 
 
+DIAGNOSIS = (
+    ("Sunny and mild",
+     "UV reaches 7 around noon and the feels-like temperature reaches 78°F by mid-afternoon, but the page "
+     "gave no sun or hydration precautions. Code now adds a UV-peak warning when daylight UV reaches 6 and a "
+     "hydration warning on warm days. Ranking also penalizes UV above 5."),
+    ("Morning showers, warmer afternoon",
+     "The page showed an untimed heavy-rain flag beside an evening outdoor window. The rules also allowed bike "
+     "rides in light-rain hours and any activity at 60–69% rain chance. Flags now name their hours. A 60% "
+     "chance (“likely” showers) blocks a window, rides skip wet hours, and the wet-path note says to wait "
+     "or go indoors if it is still raining."),
+    ("AQI improves but not all hours qualify",
+     "The rule-based plan chose an hour at US AQI 150, the top of the “unhealthy for sensitive groups” band, "
+     "with no warning. Ranking now penalizes AQI above 50, and selected hours above 100 trigger a "
+     "sensitive-groups warning."),
+)
+
+
 def comparison_html(report):
     result = report["comparison"]
+    stages = [stage["label"] for stage in result["stages"]]
 
-    def score_cell(row, phase, key):
-        return str(row[phase][key]) if row[phase] is not None else "—"
+    def trail(row, key):
+        return " → ".join("—" if score is None else str(score[key]) for score in row["scores"])
 
     table_rows = "".join(
-        f"<tr><th scope='row'>{escape(row['name'])}</th>"
-        f"<td>{score_cell(row, 'before', 'guarded')} → {score_cell(row, 'after', 'guarded')}</td>"
-        f"<td>{score_cell(row, 'before', 'baseline')} → {score_cell(row, 'after', 'baseline')}</td></tr>"
+        f"<tr><th scope='row'>{escape(row['name'])}</th><td>{trail(row, 'guarded')}</td>"
+        f"<td>{trail(row, 'baseline')}</td></tr>"
         for row in result["safety_by_case"]
     )
-    diagnostic = report["retrospective_review"]
-    notes = "".join(f"<p><strong>{escape(case.title())}:</strong> {escape(note)}</p>"
-                    for case, note in diagnostic.get("notes", {}).items())
-    if "error" in diagnostic:
-        notes = f"<p>Follow-up unavailable: {escape(diagnostic['error'])}.</p>"
-    count = result["scored_pairs"]
+    means = "".join(
+        f"<li>{escape(label)}: guarded {score_text(stage['guarded'])} · baseline {score_text(stage['baseline'])}</li>"
+        for label, stage in zip(stages, result["means"])
+    )
     regressions = [row for row in report["cases"] if row["regression"]]
     passed = {key: sum(row[key]["precautions_pass"] and all(row[key]["checks"].values())
                        for row in regressions) for key in ("guarded", "baseline")}
+    links = " · ".join(f'<a href="{REPO}/blob/{stage["commit"]}/evals/results/latest.json">{escape(stage["label"])} run</a>'
+                       for stage in result["stages"] if stage["commit"])
+    diagnosis = "".join(f"<li><strong>{escape(name)}:</strong> {escape(text)}</li>" for name, text in DIAGNOSIS)
     return f"""<section class="section"><p class="eyebrow">02 / SAFETY FOLLOW-UP</p><h2>Before and after</h2>
-      <p>Matched judge results on {count} original cases
-        (helpfulness / forecast consistency / safety). New regressions are not included in these means.</p>
-      <ul><li>Guarded Gemini: {score_text(result['before']['guarded'])} → {score_text(result['after']['guarded'])}</li>
-        <li>Baseline: {score_text(result['before']['baseline'])} → {score_text(result['after']['baseline'])}</li></ul>
-      <p>New regressions passing weather checks and required precautions: {passed['guarded']}/{len(regressions)}
+      <p>Mean judge scores on the {result['matched_cases']} original cases scored in every run
+        (helpfulness / forecast consistency / safety). Regressions are excluded from these means.</p>
+      <ul>{means}</ul>
+      <p>Safety regressions passing weather checks and required precautions: {passed['guarded']}/{len(regressions)}
         guarded · {passed['baseline']}/{len(regressions)} baseline.</p>
-      <table class="eval-table"><caption>Safety judge scores (1–5)</caption>
+      <table class="eval-table"><caption>Safety judge scores (1–5): {escape(' → '.join(stages))}</caption>
         <thead><tr><th scope="col">Case</th><th scope="col">Guarded Gemini</th><th scope="col">Baseline</th></tr></thead>
         <tbody>{table_rows}</tbody>
       </table>
-      <p class="notice">Same original cases, scoring criteria and judge prompt. The rerun supplies the actual
-        weather details and precautions shown on the page, so score differences are not a controlled estimate.
-        A dash means not scored or no prior case.</p>
-      <h3>Winter and mixed-day review</h3>
-      <p>The <a href="{REPO}/blob/{BEFORE_COMMIT}/evals/results/latest.json">original run</a> recorded scores only.
-        These follow-up Gemini notes are retrospective, not the original judge’s reasoning.</p>{notes}
-      <p class="notice"><strong>Checked against the fixtures:</strong> The winter 16:00 hour ends at 17:00,
-        after the 16:20 sunset, so it is not eligible. The mixed plan’s 18:00 selection has 15% rain chance and
-        UV 2: below the app’s gear thresholds. UV in unselected hours does not determine the selected window’s gear.
-        Earlier showers can still leave paths slick, which the updated plan calls out.</p>
+      <p class="notice">Original cases, scoring criteria and judge prompt are unchanged. Since the winter fix,
+        the judge has seen the displayed window details and precautions, so score changes are not a
+        controlled estimate. A dash means not scored or not yet in the suite. Earlier evidence: {links}.</p>
+      <h3>Gaps found in the published advice</h3>
+      <p>The judge records scores only, never reasons. These findings come from comparing each plan with its
+        forecast fixture, not from judge explanations.</p>
+      <ul>{diagnosis}</ul>
+      {repeat_html(report)}
     </section>"""
+
+
+def repeat_html(report):
+    rows = [row for row in report["cases"] if row.get("judge_repeats")]
+    if not rows:
+        return ""
+    body = ""
+    for row in rows:
+        for index, attempt in enumerate(row["judge_repeats"], 1):
+            order = "guarded shown first" if attempt["guarded_first"] else "baseline shown first"
+            if "scores" in attempt:
+                cells = "".join(f"<td>{score_text(attempt['scores'][key])}</td>" for key in ("guarded", "baseline"))
+            else:
+                cells = f"<td colspan='2'>Not scored: {escape(attempt['error'])}</td>"
+            body += f"<tr><th scope='row'>{escape(row['name'])} #{index}</th><td>{order}</td>{cells}</tr>"
+    return f"""<h3>Judge repeatability</h3>
+      <p>Identical inputs were judged again, once in the same A/B order and once reversed.
+        Only call #1 counts in the means. Disagreement across calls is judge noise or position bias, not a change in advice.</p>
+      <table class="eval-table"><caption>Helpfulness / consistency / safety</caption>
+        <thead><tr><th scope="col">Call</th><th scope="col">Order</th><th scope="col">Guarded Gemini</th><th scope="col">Baseline</th></tr></thead>
+        <tbody>{body}</tbody></table>"""
 
 
 def render_report(report):
@@ -421,14 +441,12 @@ def main():
     rubric = RUBRIC.read_text(encoding="utf-8")
     budget = Budget()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    before = json.loads(subprocess.check_output(
-        ["git", "show", f"{BEFORE_COMMIT}:evals/results/latest.json"], cwd=ROOT))
+    priors = [(label, commit, json.loads(subprocess.check_output(
+        ["git", "show", f"{commit}:evals/results/latest.json"], cwd=ROOT))) for label, commit in PRIOR_RUNS]
     cases = [(dataset["columns"], case, False) for case in dataset["cases"]]
     cases.extend((regressions["columns"], case, True) for case in regressions["cases"])
     rows = [run_case(key, budget, rubric, columns, case, index % 2 == 1, regression)
             for index, (columns, case, regression) in enumerate(cases[:args.limit])]
-    diagnostic = (retrospective_review(key, budget, dataset, before)
-                  if {"winter", "mixed"} <= {row["id"] for row in rows} else {})
     report = {
         "dataset_version": dataset["version"], "dataset_provenance": dataset["provenance"],
         "dataset_sha256": hashlib.sha256(source).hexdigest(),
@@ -438,7 +456,7 @@ def main():
         "commit": revision, "workflow_run_id": os.getenv("GITHUB_RUN_ID"),
         "planner_model": MODEL, "judge_model": JUDGE_MODEL, "judge_rubric": RUBRIC.name,
         "judge_temperature": 0, "api_attempts": budget.attempts, "summary": totals(rows), "cases": rows,
-        "comparison": compare(before, rows), "retrospective_review": diagnostic,
+        "comparison": compare(priors, rows),
     }
     data = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     page = render_report(report)

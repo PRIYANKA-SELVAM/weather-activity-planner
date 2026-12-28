@@ -118,6 +118,30 @@ class PlannerTest(unittest.TestCase):
         for cue in ("gloves", "short session", "Daylight ends at 3:20 PM", "reflective", "slick surfaces"):
             self.assertIn(cue, notes)
 
+    def test_likely_showers_wet_biking_and_timed_flags(self):
+        nine = next(hour for hour in self.forecast["hours"] if hour["start"].hour == 9)
+        nine["rain"] = 60
+        self.assertNotIn("09:00", self.options()[0]["walk"])
+        nine.update(rain=20, code=51)
+        options = self.options()[0]
+        self.assertIn("09:00", options["walk"])
+        self.assertNotIn("09:00", options["bike"])
+        notice = render_plan(CITY, DAY, self.forecast, options, make_plan(options, False), False)
+        self.assertIn("heavy rain or high precipitation chance (12:00 PM)", notice)
+        self.assertIn("strong gusts (9:00 AM, 1:00 PM)", notice)
+
+    def test_uv_heat_and_sensitive_air_quality_advice(self):
+        hours = {hour["start"].hour: hour for hour in self.forecast["hours"]}
+        hours[13].update(uv=8, feels=80)
+        hours[8]["aqi"] = 150
+        hours[9]["aqi"] = 151
+        options = self.options()[0]
+        self.assertNotIn("09:00", options["walk"])
+        self.assertEqual(next(iter(options["run"])), "14:00")
+        notes = " ".join(safety_advice(self.forecast, [hours[8]]))
+        for cue in ("UV peaks at 8 around 1:00 PM", "bring water", "US AQI 150", "Air quality is worse"):
+            self.assertIn(cue, notes)
+
     def test_gemini_uses_header_and_ignores_thought_parts(self):
         options, past = self.options()
         response = {"candidates": [{"content": {"parts": [
