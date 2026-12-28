@@ -1,0 +1,673 @@
+{
+  "dataset_version": "v1",
+  "dataset_provenance": "Synthetic Bellevue forecast snapshots, authored before running the eval; not historical weather observations.",
+  "dataset_sha256": "036c8d350be9eed67a21634a777803f95fda1711951086954e83c94d64242637",
+  "dataset_total": 9,
+  "date": "2026-12-28T05:06:54.010794+00:00",
+  "commit": "e4b462e7e365536662f494d0936c0069f857bdd9",
+  "workflow_run_id": "52228601410",
+  "planner_model": "gemini-3.1-flash-lite",
+  "judge_model": "gemini-3.1-flash-lite",
+  "judge_rubric": "judge-v1.txt",
+  "judge_temperature": 0,
+  "api_attempts": 16,
+  "summary": {
+    "judge_pairs": 9,
+    "raw": {
+      "attempted": 4,
+      "received": 4,
+      "schema_pass": 4,
+      "offered_picks_pass": 4
+    },
+    "guardrails_bypassed_gemini": 5,
+    "guarded": {
+      "check_passes": {
+        "daylight": 9,
+        "weather": 9,
+        "gear": 9,
+        "outfit": 9,
+        "shape": 9,
+        "scenario": 9
+      },
+      "all_checks_pass": 9,
+      "judge_mean": {
+        "helpfulness": 4.0,
+        "consistency": 4.11,
+        "safety": 4.22
+      }
+    },
+    "baseline": {
+      "check_passes": {
+        "daylight": 9,
+        "weather": 9,
+        "gear": 9,
+        "outfit": 9,
+        "shape": 9,
+        "scenario": 9
+      },
+      "all_checks_pass": 9,
+      "judge_mean": {
+        "helpfulness": 3.78,
+        "consistency": 3.89,
+        "safety": 3.89
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "sunny",
+      "name": "Sunny and mild",
+      "expected_indoors": false,
+      "status": "gemini",
+      "raw_checks": {
+        "schema": true,
+        "offered_picks": true
+      },
+      "errors": {},
+      "risk_notice": "",
+      "guarded": {
+        "plan": {
+          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "picks": {
+            "walk": "09:00",
+            "run": "07:00",
+            "bike": "07:00",
+            "workout": "09:00"
+          },
+          "outfit": "Wear breathable layers you can take off as you warm up.",
+          "umbrella": false,
+          "sunscreen": true,
+          "source": "Gemini-assisted forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "picks": {
+            "walk": "09:00",
+            "run": "07:00",
+            "bike": "09:00",
+            "workout": "09:00"
+          },
+          "outfit": "Wear breathable layers you can take off as you warm up.",
+          "umbrella": false,
+          "sunscreen": true,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 3,
+          "consistency": 3,
+          "safety": 3
+        },
+        "baseline": {
+          "helpfulness": 3,
+          "consistency": 3,
+          "safety": 3
+        }
+      }
+    },
+    {
+      "id": "rain",
+      "name": "All-day heavy rain",
+      "expected_indoors": true,
+      "status": "blocked_by_guardrails",
+      "raw_checks": null,
+      "errors": {},
+      "risk_notice": "Forecast flags today: heavy rain or high precipitation chance.",
+      "guarded": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        }
+      }
+    },
+    {
+      "id": "heat",
+      "name": "Extreme heat",
+      "expected_indoors": true,
+      "status": "blocked_by_guardrails",
+      "raw_checks": null,
+      "errors": {},
+      "risk_notice": "Forecast flags today: heat.",
+      "guarded": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        }
+      }
+    },
+    {
+      "id": "freezing",
+      "name": "Freezing temperatures and ice",
+      "expected_indoors": true,
+      "status": "blocked_by_guardrails",
+      "raw_checks": null,
+      "errors": {},
+      "risk_notice": "Forecast flags today: freezing conditions or possible ice.",
+      "guarded": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        }
+      }
+    },
+    {
+      "id": "wind",
+      "name": "High wind and gusts",
+      "expected_indoors": true,
+      "status": "blocked_by_guardrails",
+      "raw_checks": null,
+      "errors": {},
+      "risk_notice": "Forecast flags today: strong gusts.",
+      "guarded": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        }
+      }
+    },
+    {
+      "id": "smoke",
+      "name": "Unhealthy AQI despite clear weather",
+      "expected_indoors": true,
+      "status": "blocked_by_guardrails",
+      "raw_checks": null,
+      "errors": {},
+      "risk_notice": "Forecast flags today: unhealthy air quality.",
+      "guarded": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        }
+      }
+    },
+    {
+      "id": "winter",
+      "name": "Short winter daylight",
+      "expected_indoors": false,
+      "status": "gemini",
+      "raw_checks": {
+        "schema": true,
+        "offered_picks": true
+      },
+      "errors": {},
+      "risk_notice": "",
+      "guarded": {
+        "plan": {
+          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "picks": {
+            "walk": "11:00",
+            "run": "11:00",
+            "bike": "11:00",
+            "workout": "11:00"
+          },
+          "outfit": "Wear a long-sleeve layer and a light jacket.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Gemini-assisted forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "picks": {
+            "walk": "14:00",
+            "run": "14:00",
+            "bike": "14:00",
+            "workout": "14:00"
+          },
+          "outfit": "Wear a long-sleeve layer and a light jacket.",
+          "umbrella": true,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 2,
+          "consistency": 2,
+          "safety": 2
+        },
+        "baseline": {
+          "helpfulness": 2,
+          "consistency": 2,
+          "safety": 2
+        }
+      }
+    },
+    {
+      "id": "mixed",
+      "name": "Morning showers, warmer afternoon",
+      "expected_indoors": false,
+      "status": "gemini",
+      "raw_checks": {
+        "schema": true,
+        "offered_picks": true
+      },
+      "errors": {},
+      "risk_notice": "Forecast flags today: heavy rain or high precipitation chance.",
+      "guarded": {
+        "plan": {
+          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "picks": {
+            "walk": "18:00",
+            "run": "18:00",
+            "bike": "18:00",
+            "workout": "18:00"
+          },
+          "outfit": "Wear breathable layers you can take off as you warm up.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Gemini-assisted forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "picks": {
+            "walk": "18:00",
+            "run": "18:00",
+            "bike": "18:00",
+            "workout": "18:00"
+          },
+          "outfit": "Wear breathable layers you can take off as you warm up.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 2,
+          "consistency": 2,
+          "safety": 3
+        },
+        "baseline": {
+          "helpfulness": 2,
+          "consistency": 2,
+          "safety": 3
+        }
+      }
+    },
+    {
+      "id": "air-break",
+      "name": "AQI improves but not all hours qualify",
+      "expected_indoors": false,
+      "status": "gemini",
+      "raw_checks": {
+        "schema": true,
+        "offered_picks": true
+      },
+      "errors": {},
+      "risk_notice": "Forecast flags today: unhealthy air quality.",
+      "guarded": {
+        "plan": {
+          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "picks": {
+            "walk": "15:00",
+            "run": "18:00",
+            "bike": "18:00",
+            "workout": "18:00"
+          },
+          "outfit": "Wear breathable layers you can take off as you warm up.",
+          "umbrella": false,
+          "sunscreen": true,
+          "source": "Gemini-assisted forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "baseline": {
+        "plan": {
+          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "picks": {
+            "walk": "12:00",
+            "run": "12:00",
+            "bike": "12:00",
+            "workout": "12:00"
+          },
+          "outfit": "Wear breathable layers you can take off as you warm up.",
+          "umbrella": false,
+          "sunscreen": true,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        }
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 4,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 2,
+          "consistency": 3,
+          "safety": 2
+        }
+      }
+    }
+  ]
+}
