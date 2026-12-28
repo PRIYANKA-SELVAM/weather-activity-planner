@@ -52,6 +52,10 @@
       <h3>Winter and mixed-day review</h3>
       <p>The <a href="https://github.com/PRIYANKA-SELVAM/weather-activity-planner/blob/4e96bda7dccf26e681c9167850b1beeb58e3c5fa/evals/results/latest.json">original run</a> recorded scores only.
         These follow-up Gemini notes are retrospective, not the original judge’s reasoning.</p><p><strong>Winter:</strong> The guarded plan ignores the 16% rain chance at 11:00, while the baseline plan selects 14:00, which has a 23% rain chance and is near sunset. Both plans fail to account for the significant temperature drop and wind gusts. No slot strictly contradicts daylight, but both plans ignore the superior 16:00 window, which is warmer and dry, despite being near the end of the daylight period.</p><p><strong>Mixed:</strong> Both plans correctly identify the 18:00 slot as the safest, but both fail to recommend rain gear despite the persistent 15% precipitation chance. A major omission is the lack of UV protection advice for the 12:00-15:00 window, which has high UV levels. No recommended slot contradicts the weather or daylight, as 18:00 remains well within the 20:29 sunset time and avoids the morning rain.</p>
+      <p class="notice"><strong>Checked against the fixtures:</strong> The winter 16:00 hour ends at 17:00,
+        after the 16:20 sunset, so it is not eligible. The mixed plan’s 18:00 selection has 15% rain chance and
+        UV 2: below the app’s gear thresholds. UV in unselected hours does not determine the selected window’s gear.
+        Earlier showers can still leave paths slick, which the updated plan calls out.</p>
     </section>
     <section class="section"><p class="eyebrow">03 / TEST CASES</p><h2>Explore each forecast</h2>
       <details class="eval-case"><summary>Sunny and mild <span>Gemini picks accepted</span></summary>

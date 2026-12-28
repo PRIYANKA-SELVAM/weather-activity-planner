@@ -357,6 +357,10 @@ def comparison_html(report):
       <h3>Winter and mixed-day review</h3>
       <p>The <a href="{REPO}/blob/{BEFORE_COMMIT}/evals/results/latest.json">original run</a> recorded scores only.
         These follow-up Gemini notes are retrospective, not the original judge’s reasoning.</p>{notes}
+      <p class="notice"><strong>Checked against the fixtures:</strong> The winter 16:00 hour ends at 17:00,
+        after the 16:20 sunset, so it is not eligible. The mixed plan’s 18:00 selection has 15% rain chance and
+        UV 2: below the app’s gear thresholds. UV in unselected hours does not determine the selected window’s gear.
+        Earlier showers can still leave paths slick, which the updated plan calls out.</p>
     </section>"""
 
 
