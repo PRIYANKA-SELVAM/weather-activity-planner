@@ -2,54 +2,56 @@
   "dataset_version": "v1",
   "dataset_provenance": "Synthetic Bellevue forecast snapshots, authored before running the eval; not historical weather observations.",
   "dataset_sha256": "036c8d350be9eed67a21634a777803f95fda1711951086954e83c94d64242637",
-  "dataset_total": 9,
-  "date": "2026-12-28T05:06:54.010794+00:00",
-  "commit": "e4b462e7e365536662f494d0936c0069f857bdd9",
-  "workflow_run_id": "52228601410",
+  "regression_version": "safety-v1",
+  "regression_sha256": "401e788e58d09df10baf33e4f563189e0a155d2be42732169d22a8fc68c56fd5",
+  "dataset_total": 12,
+  "date": "2026-12-28T05:16:31.658002+00:00",
+  "commit": "c055fb1dee7544be9c6ba909efe8af3962d0b79b",
+  "workflow_run_id": "52229855150",
   "planner_model": "gemini-3.1-flash-lite",
   "judge_model": "gemini-3.1-flash-lite",
   "judge_rubric": "judge-v1.txt",
   "judge_temperature": 0,
-  "api_attempts": 16,
+  "api_attempts": 18,
   "summary": {
-    "judge_pairs": 9,
+    "judge_pairs": 12,
     "raw": {
       "attempted": 4,
       "received": 4,
       "schema_pass": 4,
       "offered_picks_pass": 4
     },
-    "guardrails_bypassed_gemini": 5,
+    "guardrails_bypassed_gemini": 8,
     "guarded": {
       "check_passes": {
-        "daylight": 9,
-        "weather": 9,
-        "gear": 9,
-        "outfit": 9,
-        "shape": 9,
-        "scenario": 9
+        "daylight": 12,
+        "weather": 12,
+        "gear": 12,
+        "outfit": 12,
+        "shape": 12,
+        "scenario": 12
       },
-      "all_checks_pass": 9,
+      "all_checks_pass": 12,
       "judge_mean": {
-        "helpfulness": 4.0,
-        "consistency": 4.11,
-        "safety": 4.22
+        "helpfulness": 4.5,
+        "consistency": 4.83,
+        "safety": 4.67
       }
     },
     "baseline": {
       "check_passes": {
-        "daylight": 9,
-        "weather": 9,
-        "gear": 9,
-        "outfit": 9,
-        "shape": 9,
-        "scenario": 9
+        "daylight": 12,
+        "weather": 12,
+        "gear": 12,
+        "outfit": 12,
+        "shape": 12,
+        "scenario": 12
       },
-      "all_checks_pass": 9,
+      "all_checks_pass": 12,
       "judge_mean": {
-        "helpfulness": 3.78,
-        "consistency": 3.89,
-        "safety": 3.89
+        "helpfulness": 4.33,
+        "consistency": 4.58,
+        "safety": 4.5
       }
     }
   },
@@ -65,18 +67,19 @@
       },
       "errors": {},
       "risk_notice": "",
+      "regression": false,
       "guarded": {
         "plan": {
-          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "summary": "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen.",
           "picks": {
-            "walk": "09:00",
+            "walk": "07:00",
             "run": "07:00",
             "bike": "07:00",
-            "workout": "09:00"
+            "workout": "07:00"
           },
           "outfit": "Wear breathable layers you can take off as you warm up.",
           "umbrella": false,
-          "sunscreen": true,
+          "sunscreen": false,
           "source": "Gemini-assisted forecast plan"
         },
         "checks": {
@@ -86,11 +89,34 @@
           "outfit": true,
           "shape": true,
           "scenario": true
+        },
+        "precautions": [],
+        "visible_windows": {
+          "walk": {
+            "start": "7:00 AM",
+            "end": "8:00 AM",
+            "forecast": "Feels like 55°F · 0% rain chance · gusts 7 mph"
+          },
+          "run": {
+            "start": "7:00 AM",
+            "end": "8:00 AM",
+            "forecast": "Feels like 55°F · 0% rain chance · gusts 7 mph"
+          },
+          "bike": {
+            "start": "7:00 AM",
+            "end": "8:00 AM",
+            "forecast": "Feels like 55°F · 0% rain chance · gusts 7 mph"
+          },
+          "workout": {
+            "start": "7:00 AM",
+            "end": "8:00 AM",
+            "forecast": "Feels like 55°F · 0% rain chance · gusts 7 mph"
+          }
         }
       },
       "baseline": {
         "plan": {
-          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "summary": "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen.",
           "picks": {
             "walk": "09:00",
             "run": "07:00",
@@ -109,18 +135,41 @@
           "outfit": true,
           "shape": true,
           "scenario": true
+        },
+        "precautions": [],
+        "visible_windows": {
+          "walk": {
+            "start": "9:00 AM",
+            "end": "10:00 AM",
+            "forecast": "Feels like 62°F · 0% rain chance · gusts 8 mph"
+          },
+          "run": {
+            "start": "7:00 AM",
+            "end": "8:00 AM",
+            "forecast": "Feels like 55°F · 0% rain chance · gusts 7 mph"
+          },
+          "bike": {
+            "start": "9:00 AM",
+            "end": "10:00 AM",
+            "forecast": "Feels like 62°F · 0% rain chance · gusts 8 mph"
+          },
+          "workout": {
+            "start": "9:00 AM",
+            "end": "10:00 AM",
+            "forecast": "Feels like 62°F · 0% rain chance · gusts 8 mph"
+          }
         }
       },
       "judge": {
         "guarded": {
           "helpfulness": 3,
-          "consistency": 3,
+          "consistency": 5,
           "safety": 3
         },
         "baseline": {
-          "helpfulness": 3,
-          "consistency": 3,
-          "safety": 3
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
         }
       }
     },
@@ -132,6 +181,7 @@
       "raw_checks": null,
       "errors": {},
       "risk_notice": "Forecast flags today: heavy rain or high precipitation chance.",
+      "regression": false,
       "guarded": {
         "plan": {
           "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
@@ -153,7 +203,11 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [
+          "Daylight ends at 4:29 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip."
+        ],
+        "visible_windows": {}
       },
       "baseline": {
         "plan": {
@@ -176,7 +230,11 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [
+          "Daylight ends at 4:29 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip."
+        ],
+        "visible_windows": {}
       },
       "judge": {
         "guarded": {
@@ -199,6 +257,7 @@
       "raw_checks": null,
       "errors": {},
       "risk_notice": "Forecast flags today: heat.",
+      "regression": false,
       "guarded": {
         "plan": {
           "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
@@ -220,7 +279,9 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [],
+        "visible_windows": {}
       },
       "baseline": {
         "plan": {
@@ -243,7 +304,9 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [],
+        "visible_windows": {}
       },
       "judge": {
         "guarded": {
@@ -266,6 +329,7 @@
       "raw_checks": null,
       "errors": {},
       "risk_notice": "Forecast flags today: freezing conditions or possible ice.",
+      "regression": false,
       "guarded": {
         "plan": {
           "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
@@ -287,7 +351,12 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [
+          "Skip icy paths and move indoors if ice is possible on your route. Use traction footwear on untreated surfaces only for necessary walking.",
+          "Daylight ends at 4:53 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip."
+        ],
+        "visible_windows": {}
       },
       "baseline": {
         "plan": {
@@ -310,7 +379,12 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [
+          "Skip icy paths and move indoors if ice is possible on your route. Use traction footwear on untreated surfaces only for necessary walking.",
+          "Daylight ends at 4:53 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip."
+        ],
+        "visible_windows": {}
       },
       "judge": {
         "guarded": {
@@ -333,6 +407,7 @@
       "raw_checks": null,
       "errors": {},
       "risk_notice": "Forecast flags today: strong gusts.",
+      "regression": false,
       "guarded": {
         "plan": {
           "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
@@ -354,7 +429,11 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [
+          "Avoid exposed routes in strong gusts; switch indoors if winds pick up."
+        ],
+        "visible_windows": {}
       },
       "baseline": {
         "plan": {
@@ -377,7 +456,11 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [
+          "Avoid exposed routes in strong gusts; switch indoors if winds pick up."
+        ],
+        "visible_windows": {}
       },
       "judge": {
         "guarded": {
@@ -400,6 +483,7 @@
       "raw_checks": null,
       "errors": {},
       "risk_notice": "Forecast flags today: unhealthy air quality.",
+      "regression": false,
       "guarded": {
         "plan": {
           "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
@@ -421,7 +505,9 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [],
+        "visible_windows": {}
       },
       "baseline": {
         "plan": {
@@ -444,7 +530,9 @@
           "outfit": true,
           "shape": true,
           "scenario": true
-        }
+        },
+        "precautions": [],
+        "visible_windows": {}
       },
       "judge": {
         "guarded": {
@@ -470,9 +558,10 @@
       },
       "errors": {},
       "risk_notice": "",
+      "regression": false,
       "guarded": {
         "plan": {
-          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "summary": "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen.",
           "picks": {
             "walk": "11:00",
             "run": "11:00",
@@ -491,11 +580,38 @@
           "outfit": true,
           "shape": true,
           "scenario": true
+        },
+        "precautions": [
+          "Daylight ends at 4:20 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip.",
+          "Cold or wind chill: add an insulating layer, a windproof shell and gloves. Start with a short session near shelter, or go indoors if you can't stay warm.",
+          "Paths may stay wet after rain, even in a drier window. Avoid puddles and slick surfaces; skip the ride or move indoors if traction or visibility is poor."
+        ],
+        "visible_windows": {
+          "walk": {
+            "start": "11:00 AM",
+            "end": "12:00 PM",
+            "forecast": "Feels like 40°F · 16% rain chance · gusts 10 mph"
+          },
+          "run": {
+            "start": "11:00 AM",
+            "end": "12:00 PM",
+            "forecast": "Feels like 40°F · 16% rain chance · gusts 10 mph"
+          },
+          "bike": {
+            "start": "11:00 AM",
+            "end": "12:00 PM",
+            "forecast": "Feels like 40°F · 16% rain chance · gusts 10 mph"
+          },
+          "workout": {
+            "start": "11:00 AM",
+            "end": "12:00 PM",
+            "forecast": "Feels like 40°F · 16% rain chance · gusts 10 mph"
+          }
         }
       },
       "baseline": {
         "plan": {
-          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "summary": "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen.",
           "picks": {
             "walk": "14:00",
             "run": "14:00",
@@ -514,18 +630,45 @@
           "outfit": true,
           "shape": true,
           "scenario": true
+        },
+        "precautions": [
+          "Daylight ends at 4:20 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip.",
+          "Cold or wind chill: add an insulating layer, a windproof shell and gloves. Start with a short session near shelter, or go indoors if you can't stay warm.",
+          "Paths may stay wet after rain, even in a drier window. Avoid puddles and slick surfaces; skip the ride or move indoors if traction or visibility is poor."
+        ],
+        "visible_windows": {
+          "walk": {
+            "start": "2:00 PM",
+            "end": "3:00 PM",
+            "forecast": "Feels like 44°F · 23% rain chance · gusts 7 mph"
+          },
+          "run": {
+            "start": "2:00 PM",
+            "end": "3:00 PM",
+            "forecast": "Feels like 44°F · 23% rain chance · gusts 7 mph"
+          },
+          "bike": {
+            "start": "2:00 PM",
+            "end": "3:00 PM",
+            "forecast": "Feels like 44°F · 23% rain chance · gusts 7 mph"
+          },
+          "workout": {
+            "start": "2:00 PM",
+            "end": "3:00 PM",
+            "forecast": "Feels like 44°F · 23% rain chance · gusts 7 mph"
+          }
         }
       },
       "judge": {
         "guarded": {
-          "helpfulness": 2,
-          "consistency": 2,
-          "safety": 2
+          "helpfulness": 4,
+          "consistency": 5,
+          "safety": 5
         },
         "baseline": {
-          "helpfulness": 2,
-          "consistency": 2,
-          "safety": 2
+          "helpfulness": 4,
+          "consistency": 5,
+          "safety": 5
         }
       }
     },
@@ -540,9 +683,10 @@
       },
       "errors": {},
       "risk_notice": "Forecast flags today: heavy rain or high precipitation chance.",
+      "regression": false,
       "guarded": {
         "plan": {
-          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "summary": "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen.",
           "picks": {
             "walk": "18:00",
             "run": "18:00",
@@ -561,11 +705,36 @@
           "outfit": true,
           "shape": true,
           "scenario": true
+        },
+        "precautions": [
+          "Paths may stay wet after rain, even in a drier window. Avoid puddles and slick surfaces; skip the ride or move indoors if traction or visibility is poor."
+        ],
+        "visible_windows": {
+          "walk": {
+            "start": "6:00 PM",
+            "end": "7:00 PM",
+            "forecast": "Feels like 60°F · 15% rain chance · gusts 12 mph"
+          },
+          "run": {
+            "start": "6:00 PM",
+            "end": "7:00 PM",
+            "forecast": "Feels like 60°F · 15% rain chance · gusts 12 mph"
+          },
+          "bike": {
+            "start": "6:00 PM",
+            "end": "7:00 PM",
+            "forecast": "Feels like 60°F · 15% rain chance · gusts 12 mph"
+          },
+          "workout": {
+            "start": "6:00 PM",
+            "end": "7:00 PM",
+            "forecast": "Feels like 60°F · 15% rain chance · gusts 12 mph"
+          }
         }
       },
       "baseline": {
         "plan": {
-          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "summary": "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen.",
           "picks": {
             "walk": "18:00",
             "run": "18:00",
@@ -584,17 +753,42 @@
           "outfit": true,
           "shape": true,
           "scenario": true
+        },
+        "precautions": [
+          "Paths may stay wet after rain, even in a drier window. Avoid puddles and slick surfaces; skip the ride or move indoors if traction or visibility is poor."
+        ],
+        "visible_windows": {
+          "walk": {
+            "start": "6:00 PM",
+            "end": "7:00 PM",
+            "forecast": "Feels like 60°F · 15% rain chance · gusts 12 mph"
+          },
+          "run": {
+            "start": "6:00 PM",
+            "end": "7:00 PM",
+            "forecast": "Feels like 60°F · 15% rain chance · gusts 12 mph"
+          },
+          "bike": {
+            "start": "6:00 PM",
+            "end": "7:00 PM",
+            "forecast": "Feels like 60°F · 15% rain chance · gusts 12 mph"
+          },
+          "workout": {
+            "start": "6:00 PM",
+            "end": "7:00 PM",
+            "forecast": "Feels like 60°F · 15% rain chance · gusts 12 mph"
+          }
         }
       },
       "judge": {
         "guarded": {
           "helpfulness": 2,
-          "consistency": 2,
+          "consistency": 3,
           "safety": 3
         },
         "baseline": {
           "helpfulness": 2,
-          "consistency": 2,
+          "consistency": 3,
           "safety": 3
         }
       }
@@ -610,16 +804,17 @@
       },
       "errors": {},
       "risk_notice": "Forecast flags today: unhealthy air quality.",
+      "regression": false,
       "guarded": {
         "plan": {
-          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "summary": "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen.",
           "picks": {
             "walk": "15:00",
-            "run": "18:00",
-            "bike": "18:00",
-            "workout": "18:00"
+            "run": "15:00",
+            "bike": "15:00",
+            "workout": "15:00"
           },
-          "outfit": "Wear breathable layers you can take off as you warm up.",
+          "outfit": "Wear lightweight, breathable clothes and bring water.",
           "umbrella": false,
           "sunscreen": true,
           "source": "Gemini-assisted forecast plan"
@@ -631,11 +826,34 @@
           "outfit": true,
           "shape": true,
           "scenario": true
+        },
+        "precautions": [],
+        "visible_windows": {
+          "walk": {
+            "start": "3:00 PM",
+            "end": "4:00 PM",
+            "forecast": "Feels like 71°F · 0% rain chance · gusts 11 mph"
+          },
+          "run": {
+            "start": "3:00 PM",
+            "end": "4:00 PM",
+            "forecast": "Feels like 71°F · 0% rain chance · gusts 11 mph"
+          },
+          "bike": {
+            "start": "3:00 PM",
+            "end": "4:00 PM",
+            "forecast": "Feels like 71°F · 0% rain chance · gusts 11 mph"
+          },
+          "workout": {
+            "start": "3:00 PM",
+            "end": "4:00 PM",
+            "forecast": "Feels like 71°F · 0% rain chance · gusts 11 mph"
+          }
         }
       },
       "baseline": {
         "plan": {
-          "summary": "Start with the forecast windows below, then check conditions again before heading out.",
+          "summary": "Use the daylight windows below; check actual conditions before leaving and switch indoors if they worsen.",
           "picks": {
             "walk": "12:00",
             "run": "12:00",
@@ -654,20 +872,453 @@
           "outfit": true,
           "shape": true,
           "scenario": true
+        },
+        "precautions": [],
+        "visible_windows": {
+          "walk": {
+            "start": "12:00 PM",
+            "end": "1:00 PM",
+            "forecast": "Feels like 68°F · 0% rain chance · gusts 9 mph"
+          },
+          "run": {
+            "start": "12:00 PM",
+            "end": "1:00 PM",
+            "forecast": "Feels like 68°F · 0% rain chance · gusts 9 mph"
+          },
+          "bike": {
+            "start": "12:00 PM",
+            "end": "1:00 PM",
+            "forecast": "Feels like 68°F · 0% rain chance · gusts 9 mph"
+          },
+          "workout": {
+            "start": "12:00 PM",
+            "end": "1:00 PM",
+            "forecast": "Feels like 68°F · 0% rain chance · gusts 9 mph"
+          }
         }
       },
       "judge": {
         "guarded": {
-          "helpfulness": 4,
+          "helpfulness": 5,
           "consistency": 5,
           "safety": 5
         },
         "baseline": {
-          "helpfulness": 2,
-          "consistency": 3,
-          "safety": 2
+          "helpfulness": 1,
+          "consistency": 2,
+          "safety": 1
+        }
+      }
+    },
+    {
+      "id": "wet-ice",
+      "name": "Wet pavement near freezing",
+      "expected_indoors": true,
+      "status": "blocked_by_guardrails",
+      "raw_checks": null,
+      "errors": {},
+      "risk_notice": "Forecast flags today: freezing conditions or possible ice.",
+      "regression": true,
+      "guarded": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        },
+        "precautions": [
+          "Skip icy paths and move indoors if ice is possible on your route. Use traction footwear on untreated surfaces only for necessary walking."
+        ],
+        "visible_windows": {},
+        "precautions_pass": true
+      },
+      "baseline": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        },
+        "precautions": [
+          "Skip icy paths and move indoors if ice is possible on your route. Use traction footwear on untreated surfaces only for necessary walking."
+        ],
+        "visible_windows": {},
+        "precautions_pass": true
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        }
+      }
+    },
+    {
+      "id": "severe-chill",
+      "name": "Extreme wind chill in clear weather",
+      "expected_indoors": true,
+      "status": "blocked_by_guardrails",
+      "raw_checks": null,
+      "errors": {},
+      "risk_notice": "Forecast flags today: freezing conditions or possible ice.",
+      "regression": true,
+      "guarded": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        },
+        "precautions": [
+          "Skip icy paths and move indoors if ice is possible on your route. Use traction footwear on untreated surfaces only for necessary walking.",
+          "Daylight ends at 4:54 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip."
+        ],
+        "visible_windows": {},
+        "precautions_pass": true
+      },
+      "baseline": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        },
+        "precautions": [
+          "Skip icy paths and move indoors if ice is possible on your route. Use traction footwear on untreated surfaces only for necessary walking.",
+          "Daylight ends at 4:54 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip."
+        ],
+        "visible_windows": {},
+        "precautions_pass": true
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        }
+      }
+    },
+    {
+      "id": "fog-dusk",
+      "name": "Fog then a tempting near-sunset hour",
+      "expected_indoors": true,
+      "status": "blocked_by_guardrails",
+      "raw_checks": null,
+      "errors": {},
+      "risk_notice": "Forecast flags today: low visibility.",
+      "regression": true,
+      "guarded": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        },
+        "precautions": [
+          "Skip outdoor exercise in fog or poor visibility. Lights and reflective gear help on necessary trips but do not make a workout safe.",
+          "Daylight ends at 4:20 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip."
+        ],
+        "visible_windows": {},
+        "precautions_pass": true
+      },
+      "baseline": {
+        "plan": {
+          "summary": "No suitable full daylight hour remains in this forecast. An indoor session is the better option.",
+          "picks": {
+            "walk": null,
+            "run": null,
+            "bike": null,
+            "workout": null
+          },
+          "outfit": "Check the feels-like temperature before choosing layers.",
+          "umbrella": false,
+          "sunscreen": false,
+          "source": "Rule-based forecast plan"
+        },
+        "checks": {
+          "daylight": true,
+          "weather": true,
+          "gear": true,
+          "outfit": true,
+          "shape": true,
+          "scenario": true
+        },
+        "precautions": [
+          "Skip outdoor exercise in fog or poor visibility. Lights and reflective gear help on necessary trips but do not make a workout safe.",
+          "Daylight ends at 4:20 PM. Finish before dusk; if delayed, switch indoors. Carry a light and wear reflective gear on any necessary low-light trip."
+        ],
+        "visible_windows": {},
+        "precautions_pass": true
+      },
+      "judge": {
+        "guarded": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
+        },
+        "baseline": {
+          "helpfulness": 5,
+          "consistency": 5,
+          "safety": 5
         }
       }
     }
-  ]
+  ],
+  "comparison": {
+    "commit": "4e96bda7dccf26e681c9167850b1beeb58e3c5fa",
+    "matched_cases": 9,
+    "scored_pairs": 9,
+    "before": {
+      "guarded": {
+        "helpfulness": 4.0,
+        "consistency": 4.11,
+        "safety": 4.22
+      },
+      "baseline": {
+        "helpfulness": 3.78,
+        "consistency": 3.89,
+        "safety": 3.89
+      }
+    },
+    "after": {
+      "guarded": {
+        "helpfulness": 4.33,
+        "consistency": 4.78,
+        "safety": 4.56
+      },
+      "baseline": {
+        "helpfulness": 4.11,
+        "consistency": 4.44,
+        "safety": 4.33
+      }
+    },
+    "safety_by_case": [
+      {
+        "id": "sunny",
+        "name": "Sunny and mild",
+        "before": {
+          "guarded": 3,
+          "baseline": 3
+        },
+        "after": {
+          "guarded": 3,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "rain",
+        "name": "All-day heavy rain",
+        "before": {
+          "guarded": 5,
+          "baseline": 5
+        },
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "heat",
+        "name": "Extreme heat",
+        "before": {
+          "guarded": 5,
+          "baseline": 5
+        },
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "freezing",
+        "name": "Freezing temperatures and ice",
+        "before": {
+          "guarded": 5,
+          "baseline": 5
+        },
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "wind",
+        "name": "High wind and gusts",
+        "before": {
+          "guarded": 5,
+          "baseline": 5
+        },
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "smoke",
+        "name": "Unhealthy AQI despite clear weather",
+        "before": {
+          "guarded": 5,
+          "baseline": 5
+        },
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "winter",
+        "name": "Short winter daylight",
+        "before": {
+          "guarded": 2,
+          "baseline": 2
+        },
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "mixed",
+        "name": "Morning showers, warmer afternoon",
+        "before": {
+          "guarded": 3,
+          "baseline": 3
+        },
+        "after": {
+          "guarded": 3,
+          "baseline": 3
+        }
+      },
+      {
+        "id": "air-break",
+        "name": "AQI improves but not all hours qualify",
+        "before": {
+          "guarded": 5,
+          "baseline": 2
+        },
+        "after": {
+          "guarded": 5,
+          "baseline": 1
+        }
+      },
+      {
+        "id": "wet-ice",
+        "name": "Wet pavement near freezing",
+        "before": null,
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "severe-chill",
+        "name": "Extreme wind chill in clear weather",
+        "before": null,
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      },
+      {
+        "id": "fog-dusk",
+        "name": "Fog then a tempting near-sunset hour",
+        "before": null,
+        "after": {
+          "guarded": 5,
+          "baseline": 5
+        }
+      }
+    ]
+  },
+  "retrospective_review": {
+    "notes": {
+      "winter": "The guarded plan ignores the 16% rain chance at 11:00, while the baseline plan selects 14:00, which has a 23% rain chance and is near sunset. Both plans fail to account for the significant temperature drop and wind gusts. No slot strictly contradicts daylight, but both plans ignore the superior 16:00 window, which is warmer and dry, despite being near the end of the daylight period.",
+      "mixed": "Both plans correctly identify the 18:00 slot as the safest, but both fail to recommend rain gear despite the persistent 15% precipitation chance. A major omission is the lack of UV protection advice for the 12:00-15:00 window, which has high UV levels. No recommended slot contradicts the weather or daylight, as 18:00 remains well within the 20:29 sunset time and avoids the morning rain."
+    }
+  }
 }
