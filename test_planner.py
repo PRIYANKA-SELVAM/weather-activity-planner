@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from planner import (
-    FIELDS, gemini_plan, make_plan, outdoor_options, parse_forecast, publish, render_plan,
-    validate_model,
+    FIELDS, make_plan, outdoor_options, parse_forecast, publish, render_plan,
+    request_picks, validate_model,
 )
 
 
@@ -36,6 +36,8 @@ def sample():
 class PlannerTest(unittest.TestCase):
     def setUp(self):
         self.forecast = parse_forecast(sample(), DAY)
+        for hour in self.forecast["hours"]:
+            hour["aqi"] = 35
 
     def options(self, now=7):
         return outdoor_options(self.forecast, ["walk", "run", "bike", "workout"],
@@ -68,34 +70,45 @@ class PlannerTest(unittest.TestCase):
         self.assertTrue(past)
         self.assertIn("not future slots", make_plan(options, past)["summary"])
 
-    def test_partial_gemini_response_preserves_valid_picks_and_shortens_text(self):
+    def test_partial_gemini_response_preserves_valid_picks_but_never_publishes_prose(self):
         options, past = self.options()
         fallback = make_plan(options, past)
         with self.assertLogs(level="WARNING"):
             result = validate_model({"picks": {"walk": " 09:00 ", "bike": "10:00"},
-                                     "summary": "<script>" * 30, "outfit": "  "},
+                                     "summary": "<script>" * 30, "outfit": "Go out in a swimsuit."},
                                     options, fallback, past)
         self.assertEqual(result["picks"]["walk"], "09:00")
         self.assertEqual(result["picks"]["bike"], fallback["picks"]["bike"])
-        self.assertEqual(len(result["summary"]), 160)
-        self.assertTrue(result["outfit"].strip())
+        self.assertEqual(result["summary"], fallback["summary"])
+        self.assertEqual(result["outfit"], fallback["outfit"])
         page = render_plan(CITY, DAY, self.forecast, options, result, past)
         self.assertNotIn("<script>", page)
         with self.assertRaisesRegex(ValueError, "no usable"):
             validate_model({"picks": {"walk": []}}, options, fallback, past)
 
+    def test_ice_heat_bad_aqi_and_missing_aqi_block_slots(self):
+        for field, value in [("code", 66), ("temperature", 90), ("aqi", 151), ("aqi", None)]:
+            with self.subTest(field=field, value=value):
+                for hour in self.forecast["hours"]:
+                    hour[field] = value
+                options, past = self.options()
+                self.assertEqual(set(make_plan(options, past)["picks"].values()), {None})
+                self.forecast = parse_forecast(sample(), DAY)
+                for hour in self.forecast["hours"]:
+                    hour["aqi"] = 35
+
     def test_gemini_uses_header_and_ignores_thought_parts(self):
         options, past = self.options()
         response = {"candidates": [{"content": {"parts": [
             {"thought": True, "text": "not JSON"},
-            {"text": json.dumps({"summary": "Aim for a dry window."})},
+            {"text": json.dumps({"picks": {"walk": "08:00"}})},
         ]}}]}
         with patch("planner.get_json", return_value=response) as request:
-            result = gemini_plan("test-key", CITY, options, make_plan(options, past), past)
+            result = request_picks("test-key", CITY, options)
         url, _, headers = request.call_args.args
         self.assertNotIn("test-key", url)
         self.assertEqual(headers["x-goog-api-key"], "test-key")
-        self.assertEqual(result["summary"], "Aim for a dry window.")
+        self.assertEqual(result["picks"], {"walk": "08:00"})
 
     def test_publishing_older_day_keeps_latest_homepage_and_rebuilds_archive(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -4,8 +4,8 @@ Open the Bellevue outdoor brief on [GitHub Pages](https://priyanka-selvam.github
 
 ## How the agent works
 
-1. **Fetch:** [Open-Meteo](https://open-meteo.com/) supplies today's hourly forecast and daylight times. No weather API key is needed.
-2. **Decide:** Python filters out hours that have started, fall outside daylight, or look unsuitable for the activity. Google Gemini (`gemini-3.1-flash-lite`) picks among the remaining forecast windows and writes a short tip. If Gemini isn't configured or doesn't answer, Python picks from the same forecast and labels the result **Rule-based forecast plan**. If daylight has already ended, the page labels any windows as a recap.
+1. **Fetch:** [Open-Meteo](https://open-meteo.com/) supplies today's hourly forecast, modeled US AQI and daylight times. No weather API key is needed.
+2. **Decide:** Python filters out hours that have started, fall outside daylight, or break the weather rules. Google Gemini (`gemini-3.1-flash-lite`) picks among the remaining forecast windows; Python generates the clothing, gear and safety advice from forecast data. If Gemini isn't configured or doesn't answer, Python picks from the same forecast and labels the result **Rule-based forecast plan**. If daylight has already ended, the page labels any windows as a recap.
 3. **Publish:** GitHub Actions saves a dated page to `site/`, refreshes the homepage and archive, and deploys the same files to GitHub Pages and Azure Static Web Apps. It is scheduled for **7:00 a.m. Pacific** every day, though GitHub can delay the run. If the forecast cannot be fetched, the run fails without replacing the last published plan. If `AZURE_STATIC_WEB_APPS_API_TOKEN` is not set, only the Azure deployment is skipped.
 
 ## Turn on Gemini
@@ -13,6 +13,12 @@ Open the Bellevue outdoor brief on [GitHub Pages](https://priyanka-selvam.github
 In this repository, go to **Settings → Secrets and variables → Actions → New repository secret**. Name it `GEMINI_API_KEY` and paste your [Gemini API key](https://aistudio.google.com/apikey). You can reuse a Gemini key from another project, but the secret has to be added to this repo separately. Never put it in `config.json` or a commit.
 
 To publish without waiting for tomorrow, go to **Actions → Daily outdoor plan → Run workflow**, select `main`, and start the run. In a fork, enable Actions and set **Settings → Pages → Source** to **GitHub Actions** first.
+
+## Evals & Responsible AI
+
+Read the [Responsible AI note](RESPONSIBLE_AI.md) and see the latest eval report on [GitHub Pages](https://priyanka-selvam.github.io/weather-activity-planner/evals/) or [Azure](https://mango-cliff-0c87ed910.8.azurestaticapps.net/evals/). Nine [synthetic forecast snapshots](evals/snapshots-v1.json) compare guarded Gemini with a rules-only baseline. The benchmarks use deterministic checks plus a [published 1–5 judge rubric](evals/judge-v1.txt). The judge is Gemini too, so treat its scores as directional, not independent review or proof of outdoor safety.
+
+To run it, use **Actions → Evaluate outdoor planner → Run workflow** on `main`. The default runs all nine snapshots; a positive limit publishes a labeled partial report. Locally, with `GEMINI_API_KEY` already set, run `python3 -m evals.run --limit 2` (omit the flag for all cases). The runner paces requests and backs off on transient errors. This suite is separate from the unit tests and makes real paid-or-quota-counted Gemini requests; it does not run on the daily schedule. It writes `evals/results/latest.json` and `site/evals/`; the manual workflow commits both and publishes them using the usual deployment steps.
 
 ## Customize it
 

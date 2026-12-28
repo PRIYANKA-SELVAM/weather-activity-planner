@@ -5,6 +5,20 @@ on:
     - cron: '0 7 * * *'
       timezone: 'America/Los_Angeles'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      run_evals:
+        type: boolean
+        default: false
+      eval_limit:
+        description: Number of eval cases; 0 runs the full suite
+        type: number
+        required: true
+    secrets:
+      GEMINI_API_KEY:
+        required: true
+      AZURE_STATIC_WEB_APPS_API_TOKEN:
+        required: false
 
 permissions:
   contents: write
@@ -17,7 +31,7 @@ jobs:
   publish:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -30,6 +44,17 @@ jobs:
           python-version: '3.12'
       - name: Run tests
         run: python -m unittest
+      - name: Run live forecast evals
+        if: inputs.run_evals == true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EVAL_LIMIT: ${{ inputs.eval_limit }}
+        run: |
+          if [ "$EVAL_LIMIT" = "0" ]; then
+            python -m evals.run
+          else
+            python -m evals.run --limit "$EVAL_LIMIT"
+          fi
       - name: Generate today's plan
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -37,6 +62,9 @@ jobs:
       - name: Save new or changed pages
         run: |
           git add -- site
+          if [ -f evals/results/latest.json ]; then
+            git add -- evals/results/latest.json
+          fi
           if git diff --cached --quiet; then
             echo "The site is already up to date."
             exit 0

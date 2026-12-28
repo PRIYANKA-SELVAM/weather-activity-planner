@@ -30,6 +30,10 @@ FIELDS = {
     "gust": "wind_gusts_10m",
     "uv": "uv_index",
 }
+RAIN_GEAR, SUN_PROTECTION, MAX_AQI = 20, 3, 150
+RAINY_CODES = (51, 53, 55, 61, 63, 80)
+ELIGIBLE_CODES = (0, 1, 2, 3, *RAINY_CODES)
+ALERTS = "https://www.weather.gov/alerts"
 
 
 def get_json(url, data=None, headers=None):
@@ -40,13 +44,30 @@ def get_json(url, data=None, headers=None):
 
 
 def fetch_forecast(config, day):
-    query = urlencode({
+    location = {
         "latitude": config["latitude"], "longitude": config["longitude"],
         "timezone": config["timezone"], "start_date": day, "end_date": day,
+    }
+    query = urlencode({
+        **location,
         "temperature_unit": "fahrenheit", "wind_speed_unit": "mph",
         "hourly": ",".join(FIELDS.values()), "daily": "sunrise,sunset",
     })
-    return parse_forecast(get_json(f"https://api.open-meteo.com/v1/forecast?{query}"), day)
+    forecast = parse_forecast(get_json(f"https://api.open-meteo.com/v1/forecast?{query}"), day)
+    try:
+        query = urlencode({**location, "hourly": "us_aqi"})
+        hourly = get_json(f"https://air-quality-api.open-meteo.com/v1/air-quality?{query}")["hourly"]
+        if len(hourly["time"]) != len(hourly["us_aqi"]):
+            raise ValueError("Air-quality columns have different lengths")
+        readings = dict(zip(hourly["time"], hourly["us_aqi"]))
+    except (URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
+        logging.warning("Air-quality forecast unavailable (%s); no outdoor windows will be recommended",
+                        type(error).__name__)
+        readings = {}
+    for hour in forecast["hours"]:
+        aqi = readings.get(hour["start"].isoformat(timespec="minutes"))
+        hour["aqi"] = aqi if type(aqi) in (int, float) and math.isfinite(aqi) and aqi >= 0 else None
+    return forecast
 
 
 def parse_forecast(payload, day):
@@ -73,6 +94,26 @@ def end_time(hour):
     return hour["start"] + timedelta(hours=1)
 
 
+def hazards(hour, gust_limit=22):
+    aqi = hour.get("aqi")
+    causes = []
+    if aqi is None:
+        causes.append("missing air-quality data")
+    elif aqi > MAX_AQI:
+        causes.append("unhealthy air quality")
+    if hour["feels"] >= 90 or hour["temperature"] >= 90:
+        causes.append("heat")
+    if min(hour["feels"], hour["temperature"]) <= 32 or hour["code"] in (56, 57, 66, 67, 71, 73, 75, 77, 85, 86):
+        causes.append("freezing conditions or possible ice")
+    if hour["rain"] >= 70 or hour["code"] in (65, 81, 82):
+        causes.append("heavy rain or high precipitation chance")
+    if hour["gust"] >= gust_limit:
+        causes.append("strong gusts")
+    if hour["code"] in (95, 96, 99):
+        causes.append("thunderstorms")
+    return causes
+
+
 def outdoor_options(forecast, activities, now):
     daylight = [
         hour for hour in forecast["hours"]
@@ -85,9 +126,7 @@ def outdoor_options(forecast, activities, now):
         _, _, ideal, gust_limit = ACTIVITIES[activity]
         suitable = [
             hour for hour in (daylight if past else remaining)
-            if hour["code"] in (0, 1, 2, 3, 51, 53, 55, 61, 63, 80)
-            and hour["rain"] < 70 and hour["gust"] < gust_limit
-            and 32 <= hour["feels"] < 90
+            if hour["code"] in ELIGIBLE_CODES and not hazards(hour, gust_limit)
         ]
         ranked = sorted(suitable, key=lambda hour: (
             hour["rain"] * .45 + abs(hour["feels"] - ideal) + hour["gust"] * .7,
@@ -111,8 +150,9 @@ def outfit_for(feels):
     return "Wear lightweight, breathable clothes and bring water."
 
 
-def make_plan(options, past):
-    picks = {activity: next(iter(hours), None) for activity, hours in options.items()}
+def make_plan(options, past, picks=None, source="Rule-based forecast plan"):
+    if picks is None:
+        picks = {activity: next(iter(hours), None) for activity, hours in options.items()}
     chosen = [options[key][value] for key, value in picks.items() if value is not None]
     if past:
         summary = "Daylight has ended. The times below are today’s best forecast windows in review, not future slots."
@@ -125,71 +165,57 @@ def make_plan(options, past):
         "picks": picks,
         "outfit": outfit_for(min(hour["feels"] for hour in chosen)) if chosen else
         "Check the feels-like temperature before choosing layers.",
-        "source": "Rule-based forecast plan",
+        "umbrella": any(hour["rain"] >= RAIN_GEAR for hour in chosen),
+        "sunscreen": any(hour["uv"] >= SUN_PROTECTION for hour in chosen),
+        "source": source,
     }
-
-
-def trim_text(value, limit):
-    if not isinstance(value, str):
-        return ""
-    value = " ".join(value.split())
-    if len(value) <= limit:
-        return value
-    return value[:limit - 1].rstrip() + "…"
 
 
 def validate_model(result, options, fallback, past):
-    if not isinstance(result, dict):
-        raise ValueError("Gemini response is not a JSON object")
-    raw_picks = result.get("picks")
+    raw_picks = result.get("picks") if isinstance(result, dict) else None
+    if not isinstance(raw_picks, dict):
+        raise ValueError("Gemini response has no picks object")
     picks = fallback["picks"].copy()
     usable = 0
     rejected = 0
-    if isinstance(raw_picks, dict):
-        for activity, choices in options.items():
-            if not choices:
-                continue
-            choice = raw_picks.get(activity)
-            if isinstance(choice, str) and choice.strip() in choices:
-                picks[activity] = choice.strip()
-                usable += 1
-            else:
-                rejected += 1
-    summary = "" if past or not any(options.values()) else trim_text(result.get("summary"), 160)
-    outfit = trim_text(result.get("outfit"), 100) if any(options.values()) else ""
-    if not (usable or summary or outfit):
-        raise ValueError("Gemini returned no usable picks, summary or outfit")
+    for activity, choices in options.items():
+        if not choices:
+            continue
+        choice = raw_picks.get(activity)
+        if isinstance(choice, str) and choice.strip() in choices:
+            picks[activity] = choice.strip()
+            usable += 1
+        else:
+            rejected += 1
+    if not usable:
+        raise ValueError("Gemini returned no usable picks")
     if rejected:
         logging.warning("Gemini supplied %s missing or invalid activity picks; kept forecast defaults", rejected)
-    chosen = [options[key][value] for key, value in picks.items() if value is not None]
-    return {
-        "picks": picks,
-        "summary": summary or fallback["summary"],
-        "outfit": outfit or (outfit_for(min(hour["feels"] for hour in chosen))
-                            if chosen else fallback["outfit"]),
-        "source": "Gemini-assisted forecast plan",
-    }
+    return make_plan(options, past, picks, "Gemini-assisted forecast plan")
 
 
-def gemini_plan(key, config, options, fallback, past):
+def request_picks(key, config, options):
     choices = {
-        activity: {slot: {field: hour[field] for field in FIELDS} for slot, hour in hours.items()}
+        activity: {slot: {field: hour[field] for field in (*FIELDS, "aqi")} for slot, hour in hours.items()}
         for activity, hours in options.items()
     }
     prompt = (
         f"Plan outdoor activities in {config['city']}. Select only an offered HH:MM key per "
         "activity, or omit the activity if it has no choices. Favor low rain and gusts, "
-        "and a comfortable feels-like temperature for the activity. Write a friendly "
-        "summary (max 160 characters) and practical clothing tip (max 100 characters). "
-        "Do not invent conditions, mention exact times in prose, or imply conditions are guaranteed. "
-        f"Hours are {'in the past' if past else 'upcoming'}. Units: °F, mph, percent rain. "
-        f"Options: {json.dumps(choices)}. Response: {{\"picks\": {{\"activity\": \"HH:MM\"}}, "
-        "\"summary\": \"...\", \"outfit\": \"...\"}}."
+        "and a comfortable feels-like temperature for the activity. Weigh air quality, "
+        "especially for running or biking. Units: °F, mph, percent rain, US AQI. "
+        "Return only a picks object with activity keys and five-character HH:MM values. "
+        f"Options: {json.dumps(choices)}. Response: {{\"picks\": {{\"activity\": \"HH:MM\"}}}}."
     )
+    return gemini_json(key, MODEL, prompt, 256)
+
+
+def gemini_json(key, model, prompt, max_tokens):
     response = get_json(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         {"contents": [{"parts": [{"text": prompt}]}],
          "generationConfig": {"responseMimeType": "application/json",
+                              "temperature": 0, "maxOutputTokens": max_tokens,
                               "thinkingConfig": {"thinkingLevel": "minimal"}}},
         {"Content-Type": "application/json", "x-goog-api-key": key},
     )
@@ -199,10 +225,9 @@ def gemini_plan(key, config, options, fallback, past):
     except (KeyError, IndexError, TypeError):
         raise ValueError("Gemini response has no readable candidate") from None
     try:
-        result = json.loads(text)
+        return json.loads(text)
     except json.JSONDecodeError:
         raise ValueError("Gemini candidate is not valid JSON") from None
-    return validate_model(result, options, fallback, past)
 
 
 def clock(value):
@@ -213,7 +238,8 @@ def day_label(day):
     return day.strftime("%A, %B %d, %Y").replace(" 0", " ")
 
 
-def layout(title, city, body):
+def layout(title, city, body, prefix="", eval_link=False):
+    eval_nav = f'<a class="nav" href="{prefix}evals/index.html">AI evals</a>' if eval_link else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -222,24 +248,35 @@ def layout(title, city, body):
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#16483e">
   <title>{escape(title)} | Outside Today</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="{prefix}styles.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top wrap">
-    <a class="brand" href="index.html"><span aria-hidden="true">◈</span> Outside Today</a>
-    <a class="nav" href="archive.html">Past plans <span aria-hidden="true">↗</span></a>
+    <a class="brand" href="{prefix}index.html"><span aria-hidden="true">◈</span> Outside Today</a>
+    <nav class="nav-links" aria-label="Site">{eval_nav}
+      <a class="nav" href="{prefix}archive.html">Past plans <span aria-hidden="true">↗</span></a>
+    </nav>
   </header>
   <main id="main" class="wrap">{body}</main>
   <footer class="wrap">Made for {escape(city)} · Forecast by
-    <a href="https://open-meteo.com/">Open-Meteo</a> · Forecasts can change. Check local alerts before heading out.
+    <a href="https://open-meteo.com/">Open-Meteo</a> · Forecasts can change. Check <a href="{ALERTS}">official alerts</a>.
   </footer>
 </body>
 </html>
 """
 
 
-def render_plan(config, day, forecast, options, plan, past):
+def risk_notice(forecast):
+    flags = sorted({
+        cause for hour in forecast["hours"]
+        if forecast["sunrise"] <= hour["start"] < forecast["sunset"]
+        for cause in hazards(hour)
+    })
+    return f"Forecast flags today: {', '.join(flags)}." if flags else ""
+
+
+def render_plan(config, day, forecast, options, plan, past, eval_link=False):
     days_hours = forecast["hours"]
     low, high = (select(hour["temperature"] for hour in days_hours) for select in (min, max))
     daylight = f"{clock(forecast['sunrise'])} – {clock(forecast['sunset'])}"
@@ -257,17 +294,18 @@ def render_plan(config, day, forecast, options, plan, past):
           <div><h3>{label}</h3><p>{escape(note)}</p></div>
           <strong class="slot">{escape(time)}</strong></li>""")
     chosen = [options[key][value] for key, value in plan["picks"].items() if value]
-    rain = max((hour["rain"] for hour in chosen), default=0)
-    uv = max((hour["uv"] for hour in chosen), default=0)
     bring = []
-    if rain >= 20:
+    if plan["umbrella"]:
         bring.append("Pack an umbrella for a walk or a rain shell for moving faster.")
-    if uv >= 3:
+    if plan["sunscreen"]:
         bring.append("Use sunscreen and bring sunglasses.")
     if not chosen:
         bring.append("Check rain and UV before stepping out.")
     elif not bring:
         bring.append("Selected hours have low rain chances and UV below 3.")
+    risk = risk_notice(forecast)
+    risk_html = f'<p class="notice">{escape(risk)}</p>' if risk else ""
+    provenance = "AI-assisted plan" if plan["source"].startswith("Gemini") else "Rule-based plan"
     body = f"""
     <section class="hero">
       <p class="eyebrow">✦ THE DAILY OUTDOOR BRIEF · {escape(config['city'])}</p>
@@ -279,6 +317,8 @@ def render_plan(config, day, forecast, options, plan, past):
         <div><span>LOCAL DAYLIGHT</span><strong>{daylight}</strong></div>
       </div>
     </section>
+    <p class="notice">{provenance}: Forecasts change; check <a href="{ALERTS}">official alerts</a> before heading out.</p>
+    {risk_html}
     <section class="section">
       <p class="eyebrow">01 / MOVE</p>
       <div class="section-head"><h2>{'Daytime in review' if past else 'Best windows'}</h2>
@@ -293,7 +333,7 @@ def render_plan(config, day, forecast, options, plan, past):
         <div class="tip"><span class="icon" aria-hidden="true">🎒</span><h3>What to bring</h3><p>{escape(' '.join(bring))}</p></div>
       </div>
     </section>"""
-    return layout(day_label(day), config["city"], body)
+    return layout(day_label(day), config["city"], body, eval_link=eval_link)
 
 
 def publish(output, config, day, page):
@@ -342,7 +382,7 @@ def main():
             logging.warning("GEMINI_API_KEY is not configured; publishing the rule-based forecast plan")
         elif any(options.values()):
             try:
-                plan = gemini_plan(key, config, options, fallback, past)
+                plan = validate_model(request_picks(key, config, options), options, fallback, past)
             except (URLError, TimeoutError) as error:
                 detail = f"HTTP {error.code}" if hasattr(error, "code") else type(error).__name__
                 logging.warning("Gemini request failed (%s); using the rule-based plan", detail)
@@ -352,7 +392,9 @@ def main():
                 logging.warning("%s; using the rule-based plan", error)
         else:
             logging.info("No eligible outdoor windows; no Gemini request needed")
-        publish(args.output, config, now.date(), render_plan(config, now.date(), forecast, options, plan, past))
+        page = render_plan(config, now.date(), forecast, options, plan, past,
+                           eval_link=(args.output / "evals/index.html").is_file())
+        publish(args.output, config, now.date(), page)
     print(f"{config['city']} · {now.date()} · {plan['source']}")
     print(plan["summary"])
     for activity, slot in plan["picks"].items():

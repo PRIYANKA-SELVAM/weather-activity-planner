@@ -27,6 +27,20 @@ a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 .brand { font-size: 1.1rem; }
 .brand span { color: var(--muted); margin-inline-end: .2rem; }
 .nav { font-size: .85rem; background: var(--chip); padding: .45rem .8rem; border-radius: 2rem; }
+.nav-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+.notice {
+  margin-top: .75rem; border-inline-start: .25rem solid var(--muted);
+  background: var(--card); padding: .55rem .8rem; border-radius: .35rem;
+  color: var(--muted); font-size: .85rem;
+}
+.hero a { color: var(--accent); }
+.eval-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: .75rem; }
+.eval-grid > div, .eval-case { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: .85rem; }
+.eval-grid ul { padding-inline-start: 1.15rem; }
+.eval-case { margin-top: .55rem; }
+.eval-case summary { cursor: pointer; font-weight: 750; }
+.eval-case summary span { color: var(--muted); font-size: .8rem; margin-inline-start: .4rem; }
+.eval-case > p { margin-top: .4rem; }
 .skip { position: absolute; top: .3rem; left: .3rem; transform: translateY(-150%); background: var(--card); padding: .5rem; }
 .skip:focus { transform: none; z-index: 1; }
 .hero {
@@ -76,6 +90,7 @@ footer { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-block: .
   .activity .icon { grid-row: span 2; }
   .slot { grid-column: 2; }
   .gear { grid-template-columns: 1fr; }
+  .eval-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-color-scheme: dark) {
   :root {
