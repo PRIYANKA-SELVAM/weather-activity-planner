@@ -1,12 +1,12 @@
 # Outside Today
 
-[Open the Bellevue outdoor brief](https://priyanka-selvam.github.io/weather-activity-planner/) for a walk, run, bike ride, or outdoor workout. The page suggests when to go, what to wear, and whether to pack rain gear or sunscreen. **Past plans** links to the daily archive.
+Open the Bellevue outdoor brief on [GitHub Pages](https://priyanka-selvam.github.io/weather-activity-planner/) or [Azure Static Web Apps](https://mango-cliff-0c87ed910.8.azurestaticapps.net/). The page suggests when to go for a walk, run, bike ride, or outdoor workout, what to wear, and whether to pack rain gear or sunscreen. **Past plans** links to the daily archive.
 
 ## How the agent works
 
 1. **Fetch:** [Open-Meteo](https://open-meteo.com/) supplies today's hourly forecast and daylight times. No weather API key is needed.
 2. **Decide:** Python filters out hours that have started, fall outside daylight, or look unsuitable for the activity. Google Gemini (`gemini-3.1-flash-lite`) picks among the remaining forecast windows and writes a short tip. If Gemini isn't configured or doesn't answer, Python picks from the same forecast and labels the result **Rule-based forecast plan**. If daylight has already ended, the page labels any windows as a recap.
-3. **Publish:** GitHub Actions saves a dated page to `site/`, refreshes the homepage and archive, and deploys to GitHub Pages. It is scheduled for **7:00 a.m. Pacific** every day, though GitHub can delay the run. If the forecast cannot be fetched, the run fails without replacing the last published plan.
+3. **Publish:** GitHub Actions saves a dated page to `site/`, refreshes the homepage and archive, and deploys the same files to GitHub Pages and Azure Static Web Apps. It is scheduled for **7:00 a.m. Pacific** every day, though GitHub can delay the run. If the forecast cannot be fetched, the run fails without replacing the last published plan. If `AZURE_STATIC_WEB_APPS_API_TOKEN` is not set, only the Azure deployment is skipped.
 
 ## Turn on Gemini
 
