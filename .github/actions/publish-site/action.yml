@@ -1,0 +1,54 @@
+name: Publish Outside Today
+description: Save the generated site and deploy to GitHub Pages and Azure Static Web Apps.
+inputs:
+  azure-token:
+    description: Optional Azure Static Web Apps deployment token
+    required: false
+outputs:
+  page_url:
+    description: GitHub Pages deployment URL
+    value: ${{ steps.pages.outputs.page_url }}
+runs:
+  using: composite
+  steps:
+    - name: Commit generated content
+      shell: bash
+      run: |
+        git add -- site
+        if [ -f evals/results/latest.json ]; then
+          git add -- evals/results/latest.json
+        fi
+        if git diff --cached --quiet; then
+          echo "The site is already up to date."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -m "Publish Outside Today"
+        git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+    - uses: actions/configure-pages@v6
+    - uses: actions/upload-pages-artifact@v5
+      with:
+        path: site
+    - name: Publish to GitHub Pages
+      id: pages
+      uses: actions/deploy-pages@v5
+    - name: Check Azure deployment is configured
+      id: azure-config
+      shell: bash
+      env:
+        AZURE_STATIC_WEB_APPS_API_TOKEN: ${{ inputs.azure-token }}
+      run: |
+        if [ -n "$AZURE_STATIC_WEB_APPS_API_TOKEN" ]; then
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::AZURE_STATIC_WEB_APPS_API_TOKEN is not configured; skipping Azure deployment."
+        fi
+    - name: Publish to Azure Static Web Apps
+      if: steps.azure-config.outputs.enabled == 'true'
+      uses: Azure/static-web-apps-deploy@v1
+      with:
+        action: upload
+        app_location: site
+        skip_app_build: true
+        azure_static_web_apps_api_token: ${{ inputs.azure-token }}
