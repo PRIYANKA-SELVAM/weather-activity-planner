@@ -6,13 +6,13 @@ Open the Bellevue outdoor brief on [GitHub Pages](https://priyanka-selvam.github
 
 1. **Fetch:** [Open-Meteo](https://open-meteo.com/) supplies today's hourly forecast, modeled US AQI and daylight times. No weather API key is needed.
 2. **Decide:** Python filters out hours that have started, fall outside daylight, or break the weather rules. Google Gemini (`gemini-3.1-flash-lite`) picks among the remaining forecast windows; Python generates the clothing, gear and safety advice from forecast data. If Gemini isn't configured or doesn't answer, Python picks from the same forecast and labels the result **Rule-based forecast plan**. If daylight has already ended, the page labels any windows as a recap.
-3. **Publish:** GitHub Actions saves a dated page to `site/`, refreshes the homepage and archive, and deploys the same files to GitHub Pages and Azure Static Web Apps. It is scheduled for **7:00 a.m. Pacific** every day, though GitHub can delay the run. If the forecast cannot be fetched, the run fails without replacing the last published plan. If `AZURE_STATIC_WEB_APPS_API_TOKEN` is not set, only the Azure deployment is skipped.
+3. **Publish:** GitHub Actions saves a dated page to `site/`, refreshes the homepage and archive, and deploys the same files to GitHub Pages and Azure Static Web Apps. The primary run is scheduled for **6:43 a.m. Pacific**, with a backup at **8:17 a.m. Pacific**. Both are off the hour, but GitHub can still delay either run. Scheduled runs skip if today's Pacific-date plan is already live on the configured hosts. If the plan is committed but a deployment is missing, the backup reuses it without calling Gemini. If the forecast cannot be fetched, the run fails without replacing the last published plan. If `AZURE_STATIC_WEB_APPS_API_TOKEN` is not set, only the Azure deployment is skipped.
 
 ## Turn on Gemini
 
 In this repository, go to **Settings → Secrets and variables → Actions → New repository secret**. Name it `GEMINI_API_KEY` and paste your [Gemini API key](https://aistudio.google.com/apikey). You can reuse a Gemini key from another project, but the secret has to be added to this repo separately. Never put it in `config.json` or a commit.
 
-To publish without waiting for tomorrow, go to **Actions → Daily outdoor plan → Run workflow**, select `main`, and start the run. In a fork, enable Actions and set **Settings → Pages → Source** to **GitHub Actions** first.
+To force a fresh plan, even if today's plan is already live, go to **Actions → Daily outdoor plan → Run workflow**, select `main`, and start the run. In a fork, enable Actions and set **Settings → Pages → Source** to **GitHub Actions** first. If you also configure Azure in a fork, update `AZURE_URL` in the daily workflow to your own site.
 
 ## Evals & Responsible AI
 
@@ -22,7 +22,7 @@ To run it, use **Actions → Evaluate outdoor planner → Run workflow** on `mai
 
 ## Customize it
 
-Edit [`config.json`](config.json): update the city name, coordinates, and IANA timezone together. To remove or reorder activities, edit the list of `walk`, `run`, `bike`, and `workout` keys. To add a new activity, give it a label, icon, preferred feels-like temperature, and gust limit in `ACTIVITIES` in [`planner.py`](planner.py), then add its key to the list. To make the schedule follow a new city's local time, also update `timezone` in [the workflow](.github/workflows/daily-planner.yml).
+Edit [`config.json`](config.json): update the city name, coordinates, and IANA timezone together. To remove or reorder activities, edit the list of `walk`, `run`, `bike`, and `workout` keys. To add a new activity, give it a label, icon, preferred feels-like temperature, and gust limit in `ACTIVITIES` in [`planner.py`](planner.py), then add its key to the list. To make the schedule follow a new city's local time, also update the two `timezone` entries and the date check's `TZ` in [the workflow](.github/workflows/daily-planner.yml).
 
 Run locally with Python 3.9+ and IANA timezone data (included on most macOS/Linux systems, or install `tzdata` on Windows):
 
