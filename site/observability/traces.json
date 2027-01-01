@@ -1,0 +1,95 @@
+[
+  {
+    "name": "planner.run",
+    "trace_id": "77f342d0a4da7414fe65bff6f89a5867",
+    "span_id": "ae5927da076e65eb",
+    "parent_id": null,
+    "start_ns": 1798787940569912248,
+    "end_ns": 1798787941856677935,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105969791-1",
+      "trigger": "workflow_dispatch",
+      "fallback": false,
+      "outcome": "generated"
+    }
+  },
+  {
+    "name": "open_meteo.fetch",
+    "trace_id": "77f342d0a4da7414fe65bff6f89a5867",
+    "span_id": "01ca6eefa734f501",
+    "parent_id": "ae5927da076e65eb",
+    "start_ns": 1798787940570455881,
+    "end_ns": 1798787941318798880,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105969791-1"
+    }
+  },
+  {
+    "name": "open_meteo.air_quality",
+    "trace_id": "77f342d0a4da7414fe65bff6f89a5867",
+    "span_id": "58789b5cfeb7c069",
+    "parent_id": "01ca6eefa734f501",
+    "start_ns": 1798787940765203306,
+    "end_ns": 1798787941318351829,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105969791-1"
+    }
+  },
+  {
+    "name": "rules.fallback",
+    "trace_id": "77f342d0a4da7414fe65bff6f89a5867",
+    "span_id": "6ab54624ccf47b4e",
+    "parent_id": "ae5927da076e65eb",
+    "start_ns": 1798787941319381770,
+    "end_ns": 1798787941319402385,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105969791-1"
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "77f342d0a4da7414fe65bff6f89a5867",
+    "span_id": "795f8893f54293b6",
+    "parent_id": "ae5927da076e65eb",
+    "start_ns": 1798787941320082153,
+    "end_ns": 1798787941852523935,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105969791-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 1183,
+      "output_tokens": 60,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00038575
+    }
+  },
+  {
+    "name": "gemini.validate",
+    "trace_id": "77f342d0a4da7414fe65bff6f89a5867",
+    "span_id": "8108cc7a019911e7",
+    "parent_id": "ae5927da076e65eb",
+    "start_ns": 1798787941853488421,
+    "end_ns": 1798787941853516036,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105969791-1"
+    }
+  },
+  {
+    "name": "site.render",
+    "trace_id": "77f342d0a4da7414fe65bff6f89a5867",
+    "span_id": "ea6369f690a994c3",
+    "parent_id": "ae5927da076e65eb",
+    "start_ns": 1798787941854343503,
+    "end_ns": 1798787941856056543,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105969791-1"
+    }
+  }
+]
