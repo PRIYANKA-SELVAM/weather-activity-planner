@@ -1,6 +1,7 @@
 """Allowlisted OpenTelemetry traces for the planner and its CI jobs."""
 
 import argparse
+import atexit
 import json
 import logging
 import os
@@ -55,19 +56,53 @@ class JsonExporter(SpanExporter):
 _provider = None
 
 
+class _ReportingExporter(SpanExporter):
+    """Delegates to another exporter and reports failed batches without exposing configuration."""
+
+    def __init__(self, exporter, label):
+        self._exporter, self._label = exporter, label
+
+    def export(self, spans):
+        result = self._exporter.export(spans)
+        if result is not SpanExportResult.SUCCESS:
+            logging.warning("%s trace export failed for %d spans", self._label, len(spans))
+        return result
+
+    def shutdown(self):
+        self._exporter.shutdown()
+
+    def force_flush(self, timeout_millis=30000):
+        return self._exporter.force_flush(timeout_millis)
+
+
 def setup():
     global _provider
-    _provider = TracerProvider(resource=Resource({"service.name": "outside-today"}))
+    shutdown()
+    # Explicit shutdown below flushes queued Azure batches before this short-lived process exits.
+    _provider = TracerProvider(resource=Resource({"service.name": "outside-today"}), shutdown_on_exit=False)
     _provider.add_span_processor(SimpleSpanProcessor(JsonExporter()))
+    atexit.register(shutdown)
     connection = os.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING")
     if connection:
         try:
             from azure.monitor.opentelemetry.exporter import AzureMonitorTraceExporter
 
-            _provider.add_span_processor(BatchSpanProcessor(
-                AzureMonitorTraceExporter(connection_string=connection, disable_offline_storage=True)))
+            _provider.add_span_processor(BatchSpanProcessor(_ReportingExporter(
+                AzureMonitorTraceExporter(connection_string=connection, disable_offline_storage=True),
+                "Azure Monitor")))
         except (ImportError, ValueError):
             logging.warning("Azure trace export is unavailable; JSON trace export remains active")
+
+
+def shutdown(timeout_millis=15000):
+    """Flush every span processor and stop the provider; safe to call more than once."""
+    global _provider
+    provider, _provider = _provider, None
+    if provider is None:
+        return
+    if not provider.force_flush(timeout_millis):
+        logging.warning("Timed out flushing traces after %d ms", timeout_millis)
+    provider.shutdown()
 
 
 @contextmanager
@@ -190,10 +225,13 @@ def main():
     setup()
     delay = schedule_delay(args.cron, *(datetime.fromisoformat(value.replace("Z", "+00:00"))
                                       for value in (args.created, args.started))) if args.created and args.started else {}
-    with span(args.name, start_ns=min(args.start, time.time_ns()), outcome=args.outcome,
-              trigger=os.getenv("GITHUB_EVENT_NAME", "local"), **delay) as active:
-        if args.outcome in {"failure", "cancelled", "unavailable"}:
-            active.set_status(Status(StatusCode.ERROR))
+    try:
+        with span(args.name, start_ns=min(args.start, time.time_ns()), outcome=args.outcome,
+                  trigger=os.getenv("GITHUB_EVENT_NAME", "local"), **delay) as active:
+            if args.outcome in {"failure", "cancelled", "unavailable"}:
+                active.set_status(Status(StatusCode.ERROR))
+    finally:
+        shutdown()
 
 
 if __name__ == "__main__":

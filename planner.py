@@ -11,7 +11,7 @@ from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
-from telemetry import MODEL, setup as setup_tracing, span, usage
+from telemetry import MODEL, setup as setup_tracing, shutdown as shutdown_tracing, span, usage
 from opentelemetry.trace import Status, StatusCode
 
 
@@ -500,6 +500,9 @@ def run_planner(active):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     setup_tracing()
-    with span("planner.run", trigger=os.getenv("GITHUB_EVENT_NAME", "local")) as active:
-        result = run_planner(active)
+    try:
+        with span("planner.run", trigger=os.getenv("GITHUB_EVENT_NAME", "local")) as active:
+            result = run_planner(active)
+    finally:
+        shutdown_tracing()
     raise SystemExit(result)

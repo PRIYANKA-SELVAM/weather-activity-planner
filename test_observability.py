@@ -1,5 +1,7 @@
 import json
+import sys
 import tempfile
+import types
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -54,7 +56,32 @@ class TelemetryTest(unittest.TestCase):
             self.assertEqual(call["attributes"]["input_tokens"], 800)
             self.assertAlmostEqual(call["attributes"]["paid_usd"], .00026)
             self.assertEqual(validation["status"], "ERROR")
-            telemetry._provider.shutdown()
+            telemetry.shutdown()
+
+    def test_shutdown_flushes_batched_azure_spans_before_exit(self):
+        exported = []
+
+        class FakeAzureExporter(telemetry.SpanExporter):
+            def __init__(self, **kwargs):
+                self.kwargs = kwargs
+
+            def export(self, spans):
+                exported.extend(item.name for item in spans)
+                return telemetry.SpanExportResult.SUCCESS
+
+        module = types.ModuleType("azure.monitor.opentelemetry.exporter")
+        module.AzureMonitorTraceExporter = FakeAzureExporter
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            telemetry, "TRACE_FILE", Path(directory) / "trace.json"
+        ), patch.object(telemetry, "_provider", None), patch.dict(
+            "os.environ", {"APPLICATIONINSIGHTS_CONNECTION_STRING": "InstrumentationKey=test"}
+        ), patch.dict(sys.modules, {"azure.monitor.opentelemetry.exporter": module}):
+            telemetry.setup()
+            with telemetry.span("planner.run"):
+                pass
+            telemetry.shutdown()
+            self.assertEqual(exported, ["planner.run"])
+            self.assertIsNone(telemetry._provider)
 
     def test_schedule_delay_uses_pacific_and_rolls_back_after_midnight(self):
         winter = datetime.fromisoformat("2026-12-31T17:00:00+00:00")

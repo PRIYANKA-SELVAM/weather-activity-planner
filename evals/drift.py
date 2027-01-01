@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from evals.run import Budget, ROOT, RUBRIC, SNAPSHOTS, run_case
-from telemetry import setup, span
+from telemetry import setup, shutdown, span
 
 BASELINE_COMMIT = "74311a1a48159602f5c948c0d064454b83c10a94"
 CASE_IDS = ("sunny", "winter", "mixed", "smoke")
@@ -88,5 +88,8 @@ def main():
 
 if __name__ == "__main__":
     setup()
-    with span("drift.run", trigger=os.getenv("GITHUB_EVENT_NAME", "local")) as active:
-        active.set_attribute("outcome", main())
+    try:
+        with span("drift.run", trigger=os.getenv("GITHUB_EVENT_NAME", "local")) as active:
+            active.set_attribute("outcome", main())
+    finally:
+        shutdown()

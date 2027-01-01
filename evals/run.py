@@ -17,7 +17,7 @@ from planner import (
     ACTIVITIES, MODEL, activity_window, gemini_json, layout, make_plan, outdoor_options,
     request_picks, risk_notice, safety_advice, validate_model,
 )
-from telemetry import setup as setup_tracing, span
+from telemetry import setup as setup_tracing, shutdown as shutdown_tracing, span
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -493,5 +493,8 @@ def main():
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     setup_tracing()
-    with span("eval.run", trigger=os.getenv("GITHUB_EVENT_NAME", "local")):
-        main()
+    try:
+        with span("eval.run", trigger=os.getenv("GITHUB_EVENT_NAME", "local")):
+            main()
+    finally:
+        shutdown_tracing()
