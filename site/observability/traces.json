@@ -1,6 +1,466 @@
 [
   {
     "name": "planner.run",
+    "trace_id": "395d3e0423ad8c8a69a3b29bcd64bec0",
+    "span_id": "7f52011732ade429",
+    "parent_id": null,
+    "start_ns": 1798788023632897073,
+    "end_ns": 1798788024519670071,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106107008-1",
+      "trigger": "workflow_dispatch",
+      "fallback": false,
+      "outcome": "generated"
+    }
+  },
+  {
+    "name": "open_meteo.fetch",
+    "trace_id": "395d3e0423ad8c8a69a3b29bcd64bec0",
+    "span_id": "48d388c853f30fcc",
+    "parent_id": "7f52011732ade429",
+    "start_ns": 1798788023633348051,
+    "end_ns": 1798788024093630267,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106107008-1"
+    }
+  },
+  {
+    "name": "open_meteo.air_quality",
+    "trace_id": "395d3e0423ad8c8a69a3b29bcd64bec0",
+    "span_id": "437c7cd8157e9f3c",
+    "parent_id": "48d388c853f30fcc",
+    "start_ns": 1798788023706632929,
+    "end_ns": 1798788024093395134,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106107008-1"
+    }
+  },
+  {
+    "name": "rules.fallback",
+    "trace_id": "395d3e0423ad8c8a69a3b29bcd64bec0",
+    "span_id": "4a64e0216aa948e5",
+    "parent_id": "7f52011732ade429",
+    "start_ns": 1798788024093967125,
+    "end_ns": 1798788024093981811,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106107008-1"
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "395d3e0423ad8c8a69a3b29bcd64bec0",
+    "span_id": "2b68ca8ea5b789eb",
+    "parent_id": "7f52011732ade429",
+    "start_ns": 1798788024094748497,
+    "end_ns": 1798788024515718592,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106107008-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 1183,
+      "output_tokens": 60,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00038575
+    }
+  },
+  {
+    "name": "gemini.validate",
+    "trace_id": "395d3e0423ad8c8a69a3b29bcd64bec0",
+    "span_id": "59c6c145c7446306",
+    "parent_id": "7f52011732ade429",
+    "start_ns": 1798788024516435165,
+    "end_ns": 1798788024516455629,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106107008-1"
+    }
+  },
+  {
+    "name": "site.render",
+    "trace_id": "395d3e0423ad8c8a69a3b29bcd64bec0",
+    "span_id": "25dedb7d2dcbf915",
+    "parent_id": "7f52011732ade429",
+    "start_ns": 1798788024517216560,
+    "end_ns": 1798788024518739724,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106107008-1"
+    }
+  },
+  {
+    "name": "drift.run",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "5360cf8d6f128617",
+    "parent_id": null,
+    "start_ns": 1798787947860415685,
+    "end_ns": 1798787996371319819,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "trigger": "workflow_dispatch",
+      "outcome": "no_drift"
+    }
+  },
+  {
+    "name": "rules.fallback",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "0393c206b75879a6",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787947863111987,
+    "end_ns": 1798787947863134807,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1"
+    }
+  },
+  {
+    "name": "gemini.attempt",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "5612afea0a78bd79",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787947863474951,
+    "end_ns": 1798787948479798475,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "retry": 0
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "b8b4d4efa687eb75",
+    "parent_id": "5612afea0a78bd79",
+    "start_ns": 1798787947863561188,
+    "end_ns": 1798787948479260717,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 823,
+      "output_tokens": 60,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00029575
+    }
+  },
+  {
+    "name": "gemini.validate",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "98b619f233df2ce8",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787948480570169,
+    "end_ns": 1798787948480616892,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1"
+    }
+  },
+  {
+    "name": "gemini.attempt",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "557544436877ee72",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787955863708845,
+    "end_ns": 1798787956370814191,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "retry": 0
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "5c00cf0b86ecf702",
+    "parent_id": "557544436877ee72",
+    "start_ns": 1798787955863812685,
+    "end_ns": 1798787956370060272,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 1511,
+      "output_tokens": 31,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00042425
+    }
+  },
+  {
+    "name": "eval.case_result",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "ac8ec1ef2045254a",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787956371499593,
+    "end_ns": 1798787956371508390,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "fallback": false
+    }
+  },
+  {
+    "name": "rules.fallback",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "d19c3a417d7b2834",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787956372264972,
+    "end_ns": 1798787956372277651,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1"
+    }
+  },
+  {
+    "name": "gemini.attempt",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "a091df7f0f725811",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787963863796623,
+    "end_ns": 1798787964355423668,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "retry": 0
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "cad9fecc0d78479c",
+    "parent_id": "a091df7f0f725811",
+    "start_ns": 1798787963863890490,
+    "end_ns": 1798787964354542652,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 1013,
+      "output_tokens": 31,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00029975
+    }
+  },
+  {
+    "name": "eval.case_result",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "aff578785bed95f7",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787964356119160,
+    "end_ns": 1798787964356129039,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "fallback": true
+    }
+  },
+  {
+    "name": "rules.fallback",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "4658f9c660dd763a",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787964356898547,
+    "end_ns": 1798787964356916798,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1"
+    }
+  },
+  {
+    "name": "gemini.attempt",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "980d8c1ee9379b00",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787971863957420,
+    "end_ns": 1798787972499370814,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "retry": 0
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "15bfe9ca2baf787d",
+    "parent_id": "980d8c1ee9379b00",
+    "start_ns": 1798787971864070702,
+    "end_ns": 1798787972498453668,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 619,
+      "output_tokens": 60,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00024475
+    }
+  },
+  {
+    "name": "gemini.validate",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "d061db76951dc251",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787972500080814,
+    "end_ns": 1798787972500101632,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1"
+    }
+  },
+  {
+    "name": "gemini.attempt",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "d7df189730f4ed67",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787979864027676,
+    "end_ns": 1798787980568993573,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "retry": 0
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "a92e9af390cd0cf9",
+    "parent_id": "d7df189730f4ed67",
+    "start_ns": 1798787979864132398,
+    "end_ns": 1798787980461257760,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 1641,
+      "output_tokens": 31,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00045675
+    }
+  },
+  {
+    "name": "eval.case_result",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "cd6797360b9df437",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787980689262929,
+    "end_ns": 1798787980689278359,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "fallback": false
+    }
+  },
+  {
+    "name": "rules.fallback",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "35ea7e1f4b4680ec",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787980778810414,
+    "end_ns": 1798787980778829352,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1"
+    }
+  },
+  {
+    "name": "gemini.attempt",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "fab3eedd49a6d285",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787987864170235,
+    "end_ns": 1798787988346143522,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "retry": 0
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "50c7c5bdadf31a0c",
+    "parent_id": "fab3eedd49a6d285",
+    "start_ns": 1798787987864284203,
+    "end_ns": 1798787988345189385,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 843,
+      "output_tokens": 60,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00030075
+    }
+  },
+  {
+    "name": "gemini.validate",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "0f72720fc8e92695",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787988346891210,
+    "end_ns": 1798787988346913500,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1"
+    }
+  },
+  {
+    "name": "gemini.attempt",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "38bb385a935776e7",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787995864286519,
+    "end_ns": 1798787996363439337,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "retry": 0
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "070081e2788fc896",
+    "parent_id": "38bb385a935776e7",
+    "start_ns": 1798787995864402196,
+    "end_ns": 1798787996361047623,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 1532,
+      "output_tokens": 31,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.0004295
+    }
+  },
+  {
+    "name": "eval.case_result",
+    "trace_id": "2d0be5ffcd08a619b5943fa104cbeca1",
+    "span_id": "37c172b9fa79ea3a",
+    "parent_id": "5360cf8d6f128617",
+    "start_ns": 1798787996366079793,
+    "end_ns": 1798787996366089983,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105977225-1",
+      "fallback": false
+    }
+  },
+  {
+    "name": "planner.run",
     "trace_id": "77f342d0a4da7414fe65bff6f89a5867",
     "span_id": "ae5927da076e65eb",
     "parent_id": null,
@@ -90,6 +550,20 @@
     "status": "UNSET",
     "attributes": {
       "run": "53105969791-1"
+    }
+  },
+  {
+    "name": "site.deploy",
+    "trace_id": "76840709a8471976966a1eef5520697a",
+    "span_id": "f5648598b327cd27",
+    "parent_id": null,
+    "start_ns": 1798787942451615522,
+    "end_ns": 1798787990161635825,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53105969791-1",
+      "outcome": "success",
+      "trigger": "workflow_dispatch"
     }
   }
 ]
