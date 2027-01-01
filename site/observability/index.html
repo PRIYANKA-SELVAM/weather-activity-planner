@@ -18,19 +18,23 @@
     </nav>
   </header>
   <main id="main" class="wrap"><section class="hero"><p class="eyebrow">✦ OUTSIDE TODAY / OPERATIONS</p>
-      <h1>Observability</h1><p class="summary">OpenTelemetry traces from the 3 most recent captured runs.</p></section>
+      <h1>Observability</h1><p class="summary">OpenTelemetry traces from the 4 most recent captured runs.</p></section>
       <section class="section"><h2>Latency and cost trends</h2><table class="eval-table">
         <thead><tr><th>Run start</th><th>Elapsed</th><th>Paid estimate</th><th>Schedule delay</th></tr></thead>
-        <tbody><tr><th scope='row'>Jan 01 07:19 UTC</th><td>49.59 s</td><td>$0.000386</td><td>—</td></tr><tr><th scope='row'>Jan 01 07:19 UTC</th><td>48.51 s</td><td>$0.002452</td><td>—</td></tr><tr><th scope='row'>Jan 01 07:20 UTC</th><td>0.89 s</td><td>$0.000386</td><td>—</td></tr></tbody></table>
+        <tbody><tr><th scope='row'>Jan 01 07:19 UTC</th><td>49.59 s</td><td>$0.000386</td><td>—</td></tr><tr><th scope='row'>Jan 01 07:19 UTC</th><td>48.51 s</td><td>$0.002452</td><td>—</td></tr><tr><th scope='row'>Jan 01 07:20 UTC</th><td>50.81 s</td><td>$0.000386</td><td>—</td></tr><tr><th scope='row'>Jan 01 07:23 UTC</th><td>0.99 s</td><td>$0.000386</td><td>—</td></tr></tbody></table>
       <p class="notice">Elapsed time is the observed span window, not total GitHub runner time. Schedule delay is
       estimated from the most recent matching Pacific cron before GitHub created the run, measured to its run start.
       Manual runs have no scheduled delay. Cost uses returned usage only; missing usage and retries can undercount,
       and these are list-price estimates, not invoices. Current delivery results appear after the next deployment.</p></section>
-      <section class="section"><h2>Recent runs</h2><details class="eval-case"><summary>Jan 01 07:20 UTC · workflow_dispatch · generated</summary>
+      <section class="section"><h2>Recent runs</h2><details class="eval-case"><summary>Jan 01 07:23 UTC · workflow_dispatch · generated</summary>
+          <p>Run 53106452646-1 · gemini-3.1-flash-lite · 0 error spans · 0 retries
+          · fallback not recorded as used.</p>
+          <p>1183 input / 60 output / 0 thinking tokens.
+          Estimated Gemini cost: $0.00 free tier · $0.000386 paid tier.</p><ul><li>planner.run: 988.7 ms</li><li>open_meteo.fetch: 461.9 ms</li><li>open_meteo.air_quality: 381.3 ms</li><li>rules.fallback: 0.0 ms</li><li>gemini.call: 519.9 ms</li><li>gemini.validate: 0.0 ms</li><li>site.render: 2.4 ms</li></ul></details><details class="eval-case"><summary>Jan 01 07:20 UTC · workflow_dispatch · success</summary>
           <p>Run 53106107008-1 · gemini-3.1-flash-lite · 0 error spans · 0 retries
           · fallback not recorded as used.</p>
           <p>1183 input / 60 output / 0 thinking tokens.
-          Estimated Gemini cost: $0.00 free tier · $0.000386 paid tier.</p><ul><li>planner.run: 886.8 ms</li><li>open_meteo.fetch: 460.3 ms</li><li>open_meteo.air_quality: 386.8 ms</li><li>rules.fallback: 0.0 ms</li><li>gemini.call: 421.0 ms</li><li>gemini.validate: 0.0 ms</li><li>site.render: 1.5 ms</li></ul></details><details class="eval-case"><summary>Jan 01 07:19 UTC · workflow_dispatch · no_drift</summary>
+          Estimated Gemini cost: $0.00 free tier · $0.000386 paid tier.</p><ul><li>planner.run: 886.8 ms</li><li>open_meteo.fetch: 460.3 ms</li><li>open_meteo.air_quality: 386.8 ms</li><li>rules.fallback: 0.0 ms</li><li>gemini.call: 421.0 ms</li><li>gemini.validate: 0.0 ms</li><li>site.render: 1.5 ms</li><li>site.deploy: 48274.4 ms</li></ul></details><details class="eval-case"><summary>Jan 01 07:19 UTC · workflow_dispatch · no_drift</summary>
           <p>Run 53105977225-1 · gemini-3.1-flash-lite · 0 error spans · 0 retries
           · fallback used.</p>
           <p>7982 input / 304 output / 0 thinking tokens.

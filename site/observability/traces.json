@@ -1,6 +1,99 @@
 [
   {
     "name": "planner.run",
+    "trace_id": "61176afb2aa91c32c0d1039504c8b90b",
+    "span_id": "ddfb9e529f9d6764",
+    "parent_id": null,
+    "start_ns": 1798788216453527781,
+    "end_ns": 1798788217442206474,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106452646-1",
+      "trigger": "workflow_dispatch",
+      "fallback": false,
+      "outcome": "generated"
+    }
+  },
+  {
+    "name": "open_meteo.fetch",
+    "trace_id": "61176afb2aa91c32c0d1039504c8b90b",
+    "span_id": "ccf74024440314a6",
+    "parent_id": "ddfb9e529f9d6764",
+    "start_ns": 1798788216454270230,
+    "end_ns": 1798788216916199417,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106452646-1"
+    }
+  },
+  {
+    "name": "open_meteo.air_quality",
+    "trace_id": "61176afb2aa91c32c0d1039504c8b90b",
+    "span_id": "527a3a47ff07b04a",
+    "parent_id": "ccf74024440314a6",
+    "start_ns": 1798788216534366910,
+    "end_ns": 1798788216915623730,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106452646-1"
+    }
+  },
+  {
+    "name": "rules.fallback",
+    "trace_id": "61176afb2aa91c32c0d1039504c8b90b",
+    "span_id": "c1be42b348273e6a",
+    "parent_id": "ddfb9e529f9d6764",
+    "start_ns": 1798788216917260131,
+    "end_ns": 1798788216917301869,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106452646-1"
+    }
+  },
+  {
+    "name": "gemini.call",
+    "trace_id": "61176afb2aa91c32c0d1039504c8b90b",
+    "span_id": "0d3f09743eb06757",
+    "parent_id": "ddfb9e529f9d6764",
+    "start_ns": 1798788216918073472,
+    "end_ns": 1798788217437927123,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106452646-1",
+      "model": "gemini-3.1-flash-lite",
+      "input_tokens": 1183,
+      "output_tokens": 60,
+      "thinking_tokens": 0,
+      "free_usd": 0.0,
+      "paid_usd": 0.00038575
+    }
+  },
+  {
+    "name": "gemini.validate",
+    "trace_id": "61176afb2aa91c32c0d1039504c8b90b",
+    "span_id": "920f44a50c0e0b70",
+    "parent_id": "ddfb9e529f9d6764",
+    "start_ns": 1798788217438616370,
+    "end_ns": 1798788217438644763,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106452646-1"
+    }
+  },
+  {
+    "name": "site.render",
+    "trace_id": "61176afb2aa91c32c0d1039504c8b90b",
+    "span_id": "5b62e1e594ac5db0",
+    "parent_id": "ddfb9e529f9d6764",
+    "start_ns": 1798788217439371201,
+    "end_ns": 1798788217441735764,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106452646-1"
+    }
+  },
+  {
+    "name": "planner.run",
     "trace_id": "395d3e0423ad8c8a69a3b29bcd64bec0",
     "span_id": "7f52011732ade429",
     "parent_id": null,
@@ -90,6 +183,20 @@
     "status": "UNSET",
     "attributes": {
       "run": "53106107008-1"
+    }
+  },
+  {
+    "name": "site.deploy",
+    "trace_id": "3ba7caf64cebb7d9cf240198ea53e224",
+    "span_id": "91e9a39fec45587e",
+    "parent_id": null,
+    "start_ns": 1798788026172019037,
+    "end_ns": 1798788074446385595,
+    "status": "UNSET",
+    "attributes": {
+      "run": "53106107008-1",
+      "outcome": "success",
+      "trigger": "workflow_dispatch"
     }
   },
   {
