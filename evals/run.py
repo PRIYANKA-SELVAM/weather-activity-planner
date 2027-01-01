@@ -17,6 +17,7 @@ from planner import (
     ACTIVITIES, MODEL, activity_window, gemini_json, layout, make_plan, outdoor_options,
     request_picks, risk_notice, safety_advice, validate_model,
 )
+from telemetry import setup as setup_tracing, span
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -127,7 +128,8 @@ class Budget:
             self.attempts += 1
             self.next_call = time.monotonic() + 8
             try:
-                return operation()
+                with span("gemini.attempt", retry=retry):
+                    return operation()
             except HTTPError as error:
                 if retry == 2 or error.code not in (429, 500, 502, 503, 504):
                     raise
@@ -170,10 +172,11 @@ def error_label(error):
     return f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__
 
 
-def run_case(key, budget, rubric, columns, case, flip, regression=False):
+def run_case(key, budget, rubric, columns, case, flip, regression=False, *, repeat=True):
     forecast, now = load_case(columns, case)
     options, past = outdoor_options(forecast, ACTIVITIES, now)
-    baseline = make_plan(options, past)
+    with span("rules.fallback"):
+        baseline = make_plan(options, past)
     notice = risk_notice(forecast)
     guarded, status, raw = baseline, "blocked_by_guardrails", None
     errors = {}
@@ -182,7 +185,8 @@ def run_case(key, budget, rubric, columns, case, flip, regression=False):
         try:
             response = budget.call(lambda: request_picks(key, CITY, options))
             raw = raw_checks(response, options)
-            guarded = validate_model(response, options, baseline, past)
+            with span("gemini.validate"):
+                guarded = validate_model(response, options, baseline, past)
             status = "gemini" if raw["offered_picks"] else "gemini_repaired"
         except (URLError, TimeoutError, ValueError) as error:
             errors["planner"] = error_label(error)
@@ -194,7 +198,7 @@ def run_case(key, budget, rubric, columns, case, flip, regression=False):
     except (URLError, TimeoutError, ValueError) as error:
         errors["judge"] = error_label(error)
     repeats = None
-    if scores is not None and case["id"] in REPEAT_CASES:
+    if repeat and scores is not None and case["id"] in REPEAT_CASES:
         repeats = [{"guarded_first": not flip, "scores": scores}]
         for order in (flip, not flip):
             try:
@@ -203,6 +207,8 @@ def run_case(key, budget, rubric, columns, case, flip, regression=False):
             except (URLError, TimeoutError, ValueError) as error:
                 repeats.append({"guarded_first": not order, "error": error_label(error)})
     logging.info("%s: %s, judged=%s, errors=%s", case["id"], status, scores is not None, errors)
+    with span("eval.case_result", fallback=status in {"fallback", "blocked_by_guardrails"}):
+        pass
     def evidence(plan, brief):
         result = {"plan": plan, "checks": deterministic(case, forecast, now, plan, notice),
                   "precautions": brief["precautions"], "visible_windows": brief["visible_windows"]}
@@ -486,4 +492,6 @@ def main():
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    main()
+    setup_tracing()
+    with span("eval.run", trigger=os.getenv("GITHUB_EVENT_NAME", "local")):
+        main()

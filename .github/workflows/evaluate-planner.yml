@@ -31,11 +31,21 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Install tracing SDK
+        env:
+          AZURE_TRACING: ${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING != '' }}
+        run: |
+          if [[ "$AZURE_TRACING" == true ]]; then
+            python -m pip install -r requirements-azure.txt
+          else
+            python -m pip install -r requirements.txt
+          fi
       - name: Run tests
         run: python -m unittest
       - name: Run live forecast evals
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          APPLICATIONINSIGHTS_CONNECTION_STRING: ${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}
           EVAL_LIMIT: ${{ inputs.eval_limit }}
         run: |
           if [ "$EVAL_LIMIT" = "0" ]; then
@@ -46,9 +56,17 @@ jobs:
       - name: Refresh today's plan and link to report
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          APPLICATIONINSIGHTS_CONNECTION_STRING: ${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}
         run: python planner.py
       - name: Save and deploy
         id: deploy
         uses: ./.github/actions/publish-site
         with:
           azure-token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: outdoor-trace-${{ github.run_id }}-${{ github.run_attempt }}
+          path: observability-trace.json
+          retention-days: 14
+          if-no-files-found: ignore

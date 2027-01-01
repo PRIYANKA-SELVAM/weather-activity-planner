@@ -11,10 +11,11 @@ from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
+from telemetry import MODEL, setup as setup_tracing, span, usage
+from opentelemetry.trace import Status, StatusCode
 
 
 ROOT = Path(__file__).resolve().parent
-MODEL = "gemini-3.1-flash-lite"
 # Label, icon, preferred feels-like temperature, maximum gust (mph).
 ACTIVITIES = {
     "walk": ("Walk", "🚶", 62, 30),
@@ -60,11 +61,12 @@ def fetch_forecast(config, day):
     })
     forecast = parse_forecast(get_json(f"https://api.open-meteo.com/v1/forecast?{query}"), day)
     try:
-        query = urlencode({**location, "hourly": "us_aqi"})
-        hourly = get_json(f"https://air-quality-api.open-meteo.com/v1/air-quality?{query}")["hourly"]
-        if len(hourly["time"]) != len(hourly["us_aqi"]):
-            raise ValueError("Air-quality columns have different lengths")
-        readings = dict(zip(hourly["time"], hourly["us_aqi"]))
+        with span("open_meteo.air_quality"):
+            query = urlencode({**location, "hourly": "us_aqi"})
+            hourly = get_json(f"https://air-quality-api.open-meteo.com/v1/air-quality?{query}")["hourly"]
+            if len(hourly["time"]) != len(hourly["us_aqi"]):
+                raise ValueError("Air-quality columns have different lengths")
+            readings = dict(zip(hourly["time"], hourly["us_aqi"]))
     except (URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
         logging.warning("Air-quality forecast unavailable (%s); no outdoor windows will be recommended",
                         type(error).__name__)
@@ -239,6 +241,11 @@ def request_picks(key, config, options):
 
 
 def gemini_json(key, model, prompt, max_tokens):
+    with span("gemini.call", model=model) as active:
+        return _gemini_json(key, model, prompt, max_tokens, active)
+
+
+def _gemini_json(key, model, prompt, max_tokens, active):
     response = get_json(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         {"contents": [{"parts": [{"text": prompt}]}],
@@ -247,6 +254,8 @@ def gemini_json(key, model, prompt, max_tokens):
                               "thinkingConfig": {"thinkingLevel": "minimal"}}},
         {"Content-Type": "application/json", "x-goog-api-key": key},
     )
+    if isinstance(response, dict):
+        usage(active, model, response.get("usageMetadata"))
     try:
         parts = response["candidates"][0]["content"]["parts"]
         text = "".join(part.get("text", "") for part in parts if not part.get("thought"))
@@ -283,6 +292,7 @@ def layout(title, city, body, prefix="", eval_link=False):
   <header class="top wrap">
     <a class="brand" href="{prefix}index.html"><span aria-hidden="true">◈</span> Outside Today</a>
     <nav class="nav-links" aria-label="Site">{eval_nav}
+      <a class="nav" href="{prefix}observability/index.html">Observability</a>
       <a class="nav" href="{prefix}archive.html">Past plans <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -432,11 +442,11 @@ def publish(output, config, day, page):
     (output / styles.name).write_bytes(styles.read_bytes())
 
 
-def main():
+def run_planner(active):
     parser = argparse.ArgumentParser(description="Turn a local forecast into a daily outdoor brief.")
     parser.add_argument("--config", type=Path, default=ROOT / "config.json")
     parser.add_argument("--output", type=Path, default=ROOT / "site")
-    parser.add_argument("--dry-run", action="store_true", help="Print the rule-based plan; do not write files or call Gemini")
+    parser.add_argument("--dry-run", action="store_true", help="Print the rule-based plan; do not write site pages or call Gemini")
     args = parser.parse_args()
     config = json.loads(args.config.read_text(encoding="utf-8"))
     activities = config["activities"]
@@ -444,12 +454,16 @@ def main():
         parser.error("activities must contain distinct keys from: " + ", ".join(ACTIVITIES))
     now = datetime.now(timezone.utc).astimezone(ZoneInfo(config["timezone"])).replace(tzinfo=None)
     try:
-        forecast = fetch_forecast(config, now.date())
+        with span("open_meteo.fetch"):
+            forecast = fetch_forecast(config, now.date())
     except (URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
+        active.set_attributes({"outcome": "failure", "error_type": type(error).__name__})
+        active.set_status(Status(StatusCode.ERROR))
         logging.error("Could not load today's Open-Meteo forecast (%s); no pages written", error)
         return 1
     options, past = outdoor_options(forecast, activities, now)
-    fallback = make_plan(options, past)
+    with span("rules.fallback"):
+        fallback = make_plan(options, past)
     plan = fallback
     if not args.dry_run:
         key = os.getenv("GEMINI_API_KEY")
@@ -457,7 +471,9 @@ def main():
             logging.warning("GEMINI_API_KEY is not configured; publishing the rule-based forecast plan")
         elif any(options.values()):
             try:
-                plan = validate_model(request_picks(key, config, options), options, fallback, past)
+                picks = request_picks(key, config, options)
+                with span("gemini.validate"):
+                    plan = validate_model(picks, options, fallback, past)
             except (URLError, TimeoutError) as error:
                 detail = f"HTTP {error.code}" if hasattr(error, "code") else type(error).__name__
                 logging.warning("Gemini request failed (%s); using the rule-based plan", detail)
@@ -469,7 +485,10 @@ def main():
             logging.info("No eligible outdoor windows; no Gemini request needed")
         page = render_plan(config, now.date(), forecast, options, plan, past,
                            eval_link=(args.output / "evals/index.html").is_file())
-        publish(args.output, config, now.date(), page)
+        with span("site.render"):
+            publish(args.output, config, now.date(), page)
+    active.set_attributes({"fallback": plan is fallback,
+                           "outcome": "dry_run" if args.dry_run else "generated"})
     print(f"{config['city']} · {now.date()} · {plan['source']}")
     print(plan["summary"])
     for activity, slot in plan["picks"].items():
@@ -480,4 +499,7 @@ def main():
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    raise SystemExit(main())
+    setup_tracing()
+    with span("planner.run", trigger=os.getenv("GITHUB_EVENT_NAME", "local")) as active:
+        result = run_planner(active)
+    raise SystemExit(result)

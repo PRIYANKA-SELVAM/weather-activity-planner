@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+observability-trace.json
+drift-results.json
+.trace-history/

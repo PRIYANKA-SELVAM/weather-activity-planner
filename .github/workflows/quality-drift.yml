@@ -1,0 +1,56 @@
+name: Check planner quality drift
+
+on:
+  schedule:
+    - cron: '29 10 * * 1'
+      timezone: 'America/Los_Angeles'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: outdoor-quality-drift
+
+jobs:
+  compare:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install tracing SDK
+        env:
+          AZURE_TRACING: ${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING != '' }}
+        run: |
+          if [[ "$AZURE_TRACING" == true ]]; then
+            python -m pip install -r requirements-azure.txt
+          else
+            python -m pip install -r requirements.txt
+          fi
+      - run: python -m unittest
+      - name: Compare sample with stored baseline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          APPLICATIONINSIGHTS_CONNECTION_STRING: ${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}
+        run: python -m evals.drift
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: outdoor-trace-${{ github.run_id }}-${{ github.run_attempt }}
+          path: observability-trace.json
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: outdoor-drift-${{ github.run_id }}-${{ github.run_attempt }}
+          path: drift-results.json
+          retention-days: 14
+          if-no-files-found: ignore
